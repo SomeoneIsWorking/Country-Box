@@ -14,8 +14,8 @@
 - **Nada de los juegos**: ni código, ni arte, audio, texto, video, shaders u otros archivos de ninguno de los dos
   juegos, ni nada generado a partir de ellos. El juego se convierte y compila en la computadora del jugador, desde su
   propia copia, y ese resultado nunca sale de ahí.
-- **Sin llaves, sin firmware, sin herramientas para descifrar ni volcar.** Country-Box no extrae, no descifra ni
-  desempaqueta nada.
+- **Sin llaves, sin firmware, sin herramientas para volcar.** Country-Box no contiene ninguna llave. Un juego en paquete
+  (`.nsp`, `.xci`) se lee donde está, con el archivo de llaves del jugador, que nunca se copia, se muestra ni se envía.
 - El repositorio contiene el código propio de Country-Box, el núcleo de recompilación en el que se basa (con sus
   licencias) y pequeñas listas de datos medidos sobre las versiones compatibles: tamaños y hashes SHA-256 de archivos
   para verificar una copia, y hashes de shaders, más pequeños campos de control verificados por hash, para prepararlos. No incluye ni muestra capturas o video de los
@@ -24,7 +24,7 @@
 
 ## Tu copia
 
-- Para usar Country-Box necesitas **tu propia copia del juego, obtenida legalmente**, ya extraída en carpetas `exefs/`
+- Para usar Country-Box necesitas **tu propia copia del juego, obtenida legalmente**, en paquete o ya extraída en carpetas `exefs/`
   y `romfs/`. Country-Box comprueba que los archivos coincidan con una versión compatible; no comprueba, ni puede
   comprobar, de dónde salieron.
 - Este proyecto no explica cómo conseguir un juego ni enlaza a ninguna fuente. Las peticiones de ese tipo se cierran.

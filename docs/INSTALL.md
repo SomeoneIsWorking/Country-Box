@@ -2,18 +2,25 @@
 
 **[Español](README.es.md)** is the Spanish overview; this page is English only.
 
-Country-Box does not include any game: you need your own copy, **already extracted** into `exefs/` and `romfs/`.
-It does not extract, decrypt or dump anything. See [../LEGAL.md](../LEGAL.md).
+Country-Box does not include any game: you need your own copy, as an `.nsp` or `.xci`, or extracted into `exefs/` and `romfs/`.
+See [../LEGAL.md](../LEGAL.md).
 
 ## With the launcher (recommended)
 
 1. Download the AppImage from [Releases](https://github.com/zWalt01/Country-Box/releases) and make it executable
    (`chmod +x Country-Box-*.AppImage`).
-2. Open it, choose **Add your copy**, and point it at the folder that holds `exefs/` and `romfs/`.
+2. Open it, choose **Add your copy**, and choose your `.nsp` or `.xci`, or the folder that holds `exefs/` and `romfs/`.
 3. Press **PREPARE**. The first time it sets up its own Python modules (about 40 MB download), converts the game's
    code, compiles it and prepares the shaders. If a system tool is missing, it shows the exact command for your
    distribution.
 4. Press **PLAY**.
+
+### Playing from an NSP or XCI
+
+The game is read from that file while you play; only its program files (up to 60 MB) are kept in the library, so the file
+has to stay. Put the update's `.nsp` in the same folder. Your key file `prod.keys` is looked for beside the package, in
+`~/.switch` and where the usual emulators keep it; `--keys FILE` names another. When a file is moved or its drive is not
+connected, Country-Box says which one and asks where it is. Compressed packages (`.nsz`, `.xcz`) cannot be read in place.
 
 With an AI agent: give it [AGENT-INSTALL.md](../AGENT-INSTALL.md) — it drives the launcher's command line
 (`--status`, `--add`, `--prepare`, `--play`), which answers in JSON.
@@ -29,8 +36,8 @@ Once a game is prepared, the AppImage can start it without opening the launcher:
 
 (`--play returns` and `--play freeze` do the same.) **In Steam:** *Add a Non-Steam Game* → pick the AppImage, then in
 its *Properties* → *Launch Options* write `--returns` or `--freeze`. Add it twice to have one entry per game. If the
-game can't start yet (not prepared, or the copy's drive isn't connected), a window says why; open the launcher to fix
-it.
+game can't start yet (not prepared, or the copy's drive isn't connected), a window says why; when the game's
+file is gone, the launcher opens and asks where it is.
 
 ## Requirements
 

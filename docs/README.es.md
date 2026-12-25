@@ -21,11 +21,11 @@ ninguna recompilación de ninguno. Así que hice una. El código del juego se co
 nativo de Linux en tu propia computadora.
 
 > **Country-Box no incluye nada de los juegos.** Tú pones tu propia copia; el launcher la verifica, compila el juego y
-> lo ejecuta. Nada aquí extrae ni descifra nada, y este proyecto nunca dice dónde conseguir un juego.
+> lo ejecuta. Un `.nsp` o `.xci` se lee donde está, con tu propio archivo de llaves, sin copiarlo; este proyecto nunca dice dónde conseguir un juego.
 
 ## Requisitos
 
-**Tu propia copia del juego**: Nintendo Switch, sin actualizaciones aplicadas, extraída en una carpeta con `exefs/` y
+**Tu propia copia del juego**: Nintendo Switch, sin actualizaciones aplicadas, como `.nsp` o `.xci` (con tu propio `prod.keys`) o extraída en una carpeta con `exefs/` y
 `romfs/`:
 
 | Juego | Versión | Región probada | Title ID |

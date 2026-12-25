@@ -55,6 +55,7 @@
 #include "gfx.h"
 #include "host.h"
 #include "platform/platform.h"
+#include "rom_files.h"
 #include "shader_prep.h"
 
 #define CONTROL_SIZE 0x880
@@ -1054,12 +1055,7 @@ static uint32_t g_control_hash_len;   // 0 until set
 
 static void control_hash_len_init(void) {
     uint32_t len = CONTROL_SIZE;
-    const char *romfs = rt_config()->romfs;
-    if (romfs && romfs[0]) {
-        char p[1040];
-        snprintf(p, sizeof p, "%s/MaterialArchive.arc", romfs);
-        if (plat_file_exists(p)) len = 0x840;   // the same detection as shader_src_dktf.detect
-    }
+    if (rom_file_exists("MaterialArchive.arc")) len = 0x840;   // the same detection as shader_src_dktf.detect
     __atomic_store_n(&g_control_hash_len, len, __ATOMIC_RELEASE);
 }
 

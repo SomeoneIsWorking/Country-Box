@@ -405,11 +405,11 @@ static void rewrite_builds(const fs::path &ini, const std::string &from, const s
         size_t eq = line.find('=');
         std::string key = eq == std::string::npos ? "" : line.substr(0, eq);
         while (!key.empty() && key.back() == ' ') key.pop_back();
-        if (key == "build") {
+        if (key == "build" || key == "copy") {   // a copy inside: a game read from packages (packages.h)
             std::string v = line.substr(eq + 1);
             size_t a = v.find_first_not_of(' ');
             v = a == std::string::npos ? "" : v.substr(a);
-            if (v == from || v.rfind(from + "/", 0) == 0) line = "build = " + to + v.substr(from.size()), changed = true;
+            if (v == from || v.rfind(from + "/", 0) == 0) line = key + " = " + to + v.substr(from.size()), changed = true;
         }
         out << line << "\n";
     }

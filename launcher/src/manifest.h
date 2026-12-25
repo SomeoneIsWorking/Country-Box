@@ -1,12 +1,14 @@
 // Country-Box launcher: the per-game manifests (games/<game>/manifest.toml, written by launcher/make_manifest.py and
-// embedded in the binary) and the check of a player's extracted copy against them. The launcher never decrypts or
-// unpacks anything: a copy is a folder holding exefs/ and romfs/; Country-Box never decrypts.
+// embedded in the binary) and the check of a player's copy against them: a folder holding exefs/ and romfs/, or the
+// player's own packages, which are read where they are (packages.h).
 #pragma once
 #include <atomic>
 #include <cstdint>
 #include <string>
 #include <thread>
 #include <vector>
+
+#include "packages.h"
 
 struct ManifestFile {
     std::string path;     // "exefs/main", "romfs/..."
@@ -49,12 +51,14 @@ bool manifest_parse(const std::string &text, Manifest &m, std::string *err);
 
 // The title id in <exefs>/main.npdm (ACI0 program id), "" when the file is missing or not an NPDM.
 std::string npdm_title_id(const std::string &exefs_dir);
+std::string npdm_title_id(const GameFiles &files);
 
 struct VerifyResult {
     enum Kind {
         Ok,
         NotFound,        // the path is not a folder
-        Packed,          // .nsp/.xci/.nca files instead of the extracted folders
+        Packed,          // packages that hold no supported game, or cannot be read (details says why)
+        PackageGone,     // a copy read from packages: one of its files (missing_file) is not there now
         NotExtracted,    // no exefs/ + romfs/
         OtherGame,       // a supported game, but the other one (other_game)
         UnknownGame,     // a title id we do not support
@@ -66,7 +70,9 @@ struct VerifyResult {
     } kind = Ok;
     const Manifest *matched = nullptr;   // the version the copy was checked against: the one whose program files it has,
                                          // else the game's default
-    std::string root;           // the folder holding exefs/ and romfs/ that was checked
+    std::string root;           // the folder holding exefs/ and romfs/ that was checked, or the package's folder
+    PackagePaths packages;      // the packages that were checked, empty for an extracted copy
+    std::string missing_file;   // PackageGone
     std::string note;           // how root was found when it differs from the chosen path
     std::string title_id;       // found in main.npdm
     std::string other_game;     // OtherGame: its id

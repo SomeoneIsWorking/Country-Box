@@ -14,7 +14,6 @@
 // code magic: 4.4 MB in about a second, and the count matches the table. The game reads the pools at the same layout
 // (CShaderCore_NVN::LoadBinaryPools, main+0x53f48), so a program here is the one the game hands to NVN.
 #define _GNU_SOURCE   // memmem: glibc 2.35 (the build kit's) declares it only for _GNU_SOURCE
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,21 +22,19 @@
 #include "gfx.h"
 #include "host.h"
 #include "platform/platform.h"
+#include "rom_files.h"
 #include "shader_prep.h"
 
 #define CONTROL_SIZE 0x880            // what the preparation copies of a control section (shader_prep.c)
 #define CONTROL_STRIDE 0x840          // this SDK's control sections, back to back in a pool
 #define CONTROL_MAGIC 0x98761234u
 #define POOL_MAX (1u << 20)
+#define MAX_PAKS 256
 
 static uint32_t rd32le(const uint8_t *p) { uint32_t v; memcpy(&v, p, 4); return v; }
 static uint64_t rd64be(const uint8_t *p) { uint64_t v = 0; for (int i = 0; i < 8; i++) v = v << 8 | p[i]; return v; }
 
-static int t_detect(const char *romfs) {
-    char p[1024];
-    snprintf(p, sizeof p, "%s/MaterialArchive.arc", romfs);
-    return plat_file_exists(p);
-}
+static int t_detect(void) { return rom_file_exists("MaterialArchive.arc"); }
 
 // Inflates a raw deflate stream at src (at most n bytes) into out (cap bytes): the bytes written, 0 when it is not a
 // whole stream; *used gets the input it took. probe: stop after 8 output bytes.
@@ -105,15 +102,15 @@ static long snvn_programs(const uint8_t *d, size_t n, uint8_t *pool, ShaderProgS
 }
 
 static uint8_t *read_file(const char *path, size_t *n) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return NULL;
-    fseek(f, 0, SEEK_END);
-    long sz = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    uint8_t *d = sz > 0 ? malloc((size_t)sz) : NULL;
-    *n = d ? fread(d, 1, (size_t)sz, f) : 0;
-    fclose(f);
-    if (d && *n != (size_t)sz) { free(d); return NULL; }
+    RomFile f;
+    if (!rom_file_open(path, &f)) return NULL;
+    uint8_t *d = f.size ? malloc((size_t)f.size) : NULL;
+    if (d && rom_file_read(&f, d, f.size, 0) != (int64_t)f.size) {
+        free(d);
+        d = NULL;
+    }
+    *n = d ? (size_t)f.size : 0;
+    rom_file_close(&f);
     return d;
 }
 
@@ -155,15 +152,16 @@ typedef struct {
 } TScan;
 
 static void pak_programs(TScan *s, const char *path, uint8_t *pool) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return;
+    RomFile f;
+    if (!rom_file_open(path, &f)) return;
     uint8_t head[1 << 16];
-    size_t hn = fread(head, 1, sizeof head, f);
+    int64_t got = rom_file_read(&f, head, sizeof head, 0);
+    size_t hn = got > 0 ? (size_t)got : 0;
     const uint8_t *adir = memmem(head, hn, "ADIR", 4);
     uint8_t *dir = NULL;
     if (adir && (size_t)(adir - head) + 0x1c <= hn) {
         size_t at = (size_t)(adir - head), size = (size_t)rd64be(adir + 4) + 12;
-        if (size < (64u << 20) && (dir = malloc(size)) && !fseek(f, (long)at, SEEK_SET) && fread(dir, 1, size, f) == size) {
+        if (size < (64u << 20) && (dir = malloc(size)) && rom_file_read(&f, dir, size, at) == (int64_t)size) {
             uint32_t count = (uint32_t)dir[0x18] << 24 | (uint32_t)dir[0x19] << 16 | (uint32_t)dir[0x1a] << 8 | dir[0x1b];
             for (uint32_t i = 0; i < count && 0x1c + (size_t)(i + 1) * 0x24 <= size; i++) {
                 const uint8_t *e = dir + 0x1c + (size_t)i * 0x24;
@@ -171,7 +169,7 @@ static void pak_programs(TScan *s, const char *path, uint8_t *pool) {
                 uint64_t off = rd64be(e + 20), sz = rd64be(e + 28);
                 if (sz <= 0x20 || sz > (256u << 20)) continue;
                 uint8_t *r = malloc(sz);
-                if (!r || fseek(f, (long)off, SEEK_SET) || fread(r, 1, sz, f) != sz) { free(r); continue; }
+                if (!r || rom_file_read(&f, r, sz, off) != (int64_t)sz) { free(r); continue; }
                 size_t un = 0;
                 uint8_t *u = inflate_all(r + 0x20, sz - 0x20, &un);   // a 0x20-byte RFRM header, then zlib
                 long pools = 0, got = u ? snvn_programs(u, un, pool, s->sink, s->ctx, &pools) : snvn_programs(r, sz, pool, s->sink, s->ctx, &pools);
@@ -183,7 +181,7 @@ static void pak_programs(TScan *s, const char *path, uint8_t *pool) {
         }
     }
     free(dir);
-    fclose(f);
+    rom_file_close(&f);
 }
 
 static void scan_worker(void *arg) {
@@ -192,50 +190,45 @@ static void scan_worker(void *arg) {
     if (!pool) return;
     for (int i; (i = __atomic_fetch_add(&s->next, 1, __ATOMIC_RELAXED)) < s->n;) {
         pak_programs(s, s->paths[i], pool);
-        if (s->done) __atomic_add_fetch(s->done, s->sizes ? s->sizes[i] : 0, __ATOMIC_RELAXED);
+        if (s->done) __atomic_add_fetch(s->done, s->sizes[i], __ATOMIC_RELAXED);
     }
     free(pool);
 }
 
-static void list_paks(const char *dir, char (*paths)[1024], int *n, int cap, int depth) {
-    DIR *d = opendir(dir);
-    if (!d) return;
-    for (struct dirent *e; (e = readdir(d)) && *n < cap;) {
-        if (e->d_name[0] == '.') continue;
-        char p[1024];
-        snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
-        size_t l = strlen(e->d_name);
-        if (l > 4 && !strcmp(e->d_name + l - 4, ".pak")) snprintf(paths[(*n)++], 1024, "%s", p);
-#ifdef _WIN32
-        else if (depth > 0) {
-            struct stat st;
-            if (stat(p, &st) == 0 && (st.st_mode & _S_IFDIR)) list_paks(p, paths, n, cap, depth - 1);
-        }
-#else
-        else if (depth > 0 && e->d_type == DT_DIR) list_paks(p, paths, n, cap, depth - 1);
-#endif
+// The packs of a folder ("" or "a/b/") and, depth levels down, of the folders in it.
+static void list_paks(TScan *s, const char *folder, int depth);
+typedef struct { TScan *s; const char *folder; int depth; } PakList;
+
+static void list_pak(void *ctx, const char *name, int is_folder, uint64_t size) {
+    const PakList *l = ctx;
+    TScan *s = l->s;
+    char path[1024];
+    size_t n = strlen(name);
+    if (snprintf(path, sizeof path, "%s%s%s", l->folder, name, is_folder ? "/" : "") >= (int)sizeof path) return;
+    if (is_folder) {
+        if (l->depth > 0) list_paks(s, path, l->depth - 1);
+    } else if (n > 4 && !strcmp(name + n - 4, ".pak") && s->n < MAX_PAKS) {
+        memcpy(s->paths[s->n], path, sizeof path);
+        s->sizes[s->n++] = (int64_t)size;
     }
-    closedir(d);
 }
 
-static long t_scan(const char *romfs, int threads, ShaderProgSink sink, void *ctx, volatile int64_t *done,
-                   volatile int64_t *total) {
-    char path[1024];
-    snprintf(path, sizeof path, "%s/MaterialArchive.arc", romfs);
+static void list_paks(TScan *s, const char *folder, int depth) {
+    PakList l = {s, folder, depth};
+    rom_files_list(folder, list_pak, &l);
+}
+
+static long t_scan(int threads, ShaderProgSink sink, void *ctx, volatile int64_t *done, volatile int64_t *total) {
     uint64_t t0 = plat_now_ns();
     size_t n = 0;
-    uint8_t *d = read_file(path, &n), *pool = malloc(POOL_MAX + CONTROL_SIZE);
+    uint8_t *d = read_file("MaterialArchive.arc", &n), *pool = malloc(POOL_MAX + CONTROL_SIZE);
     if (!d || !pool) { free(d), free(pool); return -1; }
     TScan s = {.sink = sink, .ctx = ctx, .done = done};
-    s.paths = calloc(256, sizeof *s.paths);
-    if (s.paths) list_paks(romfs, s.paths, &s.n, 256, 3);
-    s.sizes = calloc(256, sizeof *s.sizes);
+    s.paths = calloc(MAX_PAKS, sizeof *s.paths);
+    s.sizes = calloc(MAX_PAKS, sizeof *s.sizes);
+    if (s.paths && s.sizes) list_paks(&s, "", 3);
     int64_t bytes = (int64_t)n;
-    for (int i = 0; i < s.n && s.sizes; i++) {
-        FILE *f = fopen(s.paths[i], "rb");
-        if (f) fseek(f, 0, SEEK_END), s.sizes[i] = ftell(f), fclose(f);
-        bytes += s.sizes[i];
-    }
+    for (int i = 0; i < s.n; i++) bytes += s.sizes[i];
     if (total) *total = bytes;
     long pools = 0, found = snvn_programs(d, n, pool, sink, ctx, &pools);
     free(d), free(pool);

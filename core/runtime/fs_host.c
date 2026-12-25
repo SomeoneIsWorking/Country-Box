@@ -62,6 +62,7 @@
 #include "fs.h"
 #include "host.h"
 #include "platform/platform.h"
+#include "rom_files.h"
 #include "romfs_path.h"
 
 #define MP4_APPLICATION_ID rt_program_id()   // Country-Box: the running game's (main.npdm), was MP4's constant
@@ -1479,28 +1480,21 @@ static int64_t independent_read(int f, uint8_t *buf, uint64_t n, uint64_t off) {
     return (int64_t)done;
 }
 
-// Country-Box: the independent copy of index row `name` (image offset `offset`): romfs.bin at that offset, or, when
-// the build reads the RomFS directory (romfs_is_directory), the file <dir>/<name> from its start, opened here apart from
-// romfs.c's handle. Returns the descriptor (the caller closes it with ref_close) and sets *base; -1 when it is missing.
-static int ref_open(int image, const char *name, uint64_t offset, uint64_t *base) {
-    if (!romfs_is_directory()) {
-        *base = offset;
-        return image;
-    }
-    char full[4200];
-    *base = 0;
-    if (snprintf(full, sizeof full, "%s/%s", romfs_image_path(), name) >= (int)sizeof full) return -1;
-    return open(full, O_RDONLY | O_CLOEXEC);
+// Country-Box: index row `name` (image offset `offset`, size bytes) apart from romfs.c's handle: that range of romfs.bin
+// (descriptor image), or the file rom_files.c opens when the build reads the RomFS directory (romfs_is_directory).
+static RomFile ref_open(int image, const char *name, uint64_t offset, uint64_t size) {
+    RomFile ref = {image, offset, size};
+    if (romfs_is_directory() && !rom_file_open(name, &ref)) ref.fd = -1;
+    return ref;
 }
 
-static void ref_close(int image, int f) {
-    if (f >= 0 && f != image) close(f);
+static void ref_close(int image, RomFile *ref) {
+    if (ref->fd != image) rom_file_close(ref);
 }
 
 // Read [pos, pos+n) of the open RomFS handle h through one of the three ReadFile overloads, and compare it with an
-// independent read of the reference (ref_open) at base + pos.
-static int compare_range(int ref, uint64_t h, uint64_t base, uint64_t pos, uint64_t n, int variant,
-                         uint8_t *a, uint8_t *b) {
+// independent read of the reference (ref_open).
+static int compare_range(const RomFile *ref, uint64_t h, uint64_t pos, uint64_t n, int variant, uint8_t *a, uint8_t *b) {
     uint64_t got = ~0ull;
     uint32_t r;
     int32_t option = 0;
@@ -1508,7 +1502,7 @@ static int compare_range(int ref, uint64_t h, uint64_t base, uint64_t pos, uint6
     else if (variant == 1) r = RES(S_READ_OPTIONS, U(&got), h, pos, U(a), n, U(&option));
     else r = RES(S_READ_EXACT, h, pos, U(a), n), got = r ? ~0ull : n;
     if (r || got != n) return 0;
-    if (ref < 0 || independent_read(ref, b, n, base + pos) != (int64_t)n) return 0;
+    if (ref->fd == -1 || rom_file_read(ref, b, n, pos) != (int64_t)n) return 0;
     return !memcmp(a, b, n);
 }
 
@@ -1567,13 +1561,13 @@ static uint64_t probe_romfs(void) {
         int ok = RES(S_ENTRY_TYPE, U(&type), U(path)) == 0 && type == FS_ENTRY_FILE;
         ok = ok && RES(S_OPEN_FILE, U(&h), U(path), FS_OPEN_READ) == 0 && romfs_handle(h);
         ok = ok && RES(S_FILE_SIZE, U(&fsize), h) == 0 && (uint64_t)fsize == size;
-        uint64_t head = size < HEAD_BYTES ? size : HEAD_BYTES, base = 0;
-        int ref = ref_open(image, name, off, &base);
-        ok = ok && compare_range(ref, h, base, 0, head, (int)(k % 3), a, b);
+        uint64_t head = size < HEAD_BYTES ? size : HEAD_BYTES;
+        RomFile ref = ref_open(image, name, off, size);
+        ok = ok && compare_range(&ref, h, 0, head, (int)(k % 3), a, b);
         bytes += head;
         if (size > HEAD_BYTES) {
             uint64_t tail = size - TAIL_BYTES;
-            ok = ok && compare_range(ref, h, base, tail, TAIL_BYTES, (int)((k + 1) % 3), a, b);
+            ok = ok && compare_range(&ref, h, tail, TAIL_BYTES, (int)((k + 1) % 3), a, b);
             bytes += TAIL_BYTES;
             deep += k < SAMPLES;
         }
@@ -1581,7 +1575,7 @@ static uint64_t probe_romfs(void) {
         uint64_t got = ~0ull;
         ok = ok && RES(S_READ_FILE, U(&got), h, size, U(a), 1) == 0 && got == 0;          // at EOF: 0 bytes
         ok = ok && RES(S_READ_FILE, U(&got), h, size + 1, U(a), 1) == FS_R_INVALID;      // past EOF
-        ref_close(image, ref);
+        ref_close(image, &ref);
         if (h) CALL(S_CLOSE_FILE, h);
         CHECK(ok, "sampled RomFS file %llu (index row %llu)", (unsigned long long)k, (unsigned long long)i);
         sampled += ok && k < SAMPLES;
@@ -1608,10 +1602,9 @@ static uint64_t probe_romfs(void) {
             continue;
         }
         same &= RES(S_READ_FILE, U(&got), h, 0, U(a), 256) == 0 && got == 256;
-        uint64_t base = 0;
-        int ref = ref_open(image, sample, off, &base);
-        same &= ref >= 0 && independent_read(ref, b, 256, base) == 256 && !memcmp(a, b, 256);
-        ref_close(image, ref);
+        RomFile ref = ref_open(image, sample, off, size);
+        same &= ref.fd != -1 && rom_file_read(&ref, b, 256, 0) == 256 && !memcmp(a, b, 256);
+        ref_close(image, &ref);
         CALL(S_CLOSE_FILE, h);
     }
     CHECK(same, "rom:/, rom:// and rom:/// do not open the same file");

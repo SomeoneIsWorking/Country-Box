@@ -15,18 +15,14 @@
 // handed on; shader_prep.c keeps the ones the list names (by code hash). .resS / .resource (textures, meshes, audio)
 // and StreamingAssets/ (movies) hold none and are skipped.
 #define _GNU_SOURCE   // memmem: glibc 2.35 (the build kit's) declares it only for _GNU_SOURCE
-#include <dirent.h>
-#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #include "gfx.h"
 #include "host.h"
 #include "platform/platform.h"
+#include "rom_files.h"
 #include "shader_prep.h"
 
 #define CONTROL_SIZE 0x880
@@ -35,11 +31,7 @@
 #define MAX_FILES 4096
 #define MAX_CHUNKS 4096
 
-static int u_detect(const char *romfs) {
-    char p[1024];
-    snprintf(p, sizeof p, "%s/Data/globalgamemanagers", romfs);
-    return plat_file_exists(p);
-}
+static int u_detect(void) { return rom_file_exists("Data/globalgamemanagers"); }
 
 static uint32_t rd32(const uint8_t *p) {
     uint32_t v;
@@ -155,7 +147,7 @@ static long blobs_in(const uint8_t *b, size_t n, ShaderProgSink sink, void *ctx,
 }
 
 // ---- the SerializedFile object table (format 22, Unity 2022.3, no type trees), so a file's Shader (class 48) and
-// ComputeShader (72) objects are read alone: with mmap only their pages come off the disk (about 20 MB of 3.6 GB), which
+// ComputeShader (72) objects are read alone (about 20 MB of 3.6 GB), which
 // matters on a microSD card. Layout (UnityPy SerializedFile, read): a 16-byte legacy header whose version (big-endian
 // u32 at 8) is 22, the endianness byte at 16, then big-endian metadata size (u32 at 20), file size (u64 at 24) and data
 // offset (u64 at 32); the metadata from 48: the Unity version string, the target platform (i32), enableTypeTree (u8),
@@ -175,7 +167,8 @@ static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | p[1] << 1
 
 typedef struct { uint64_t off, size; } Range;
 
-static long shader_objects(const uint8_t *b, size_t n, Range *out) {
+// b: the first 48 + metadata size bytes of a file of n bytes.
+static long shader_objects(const uint8_t *b, uint64_t n, Range *out) {
     if (n < 64 || be32(b + 8) != 22 || b[16] != 0) return -1;   // version 22, little-endian metadata
     uint64_t meta = be32(b + 20), data = be64(b + 32), fsize = be64(b + 24);
     if (fsize != n || data > n || 48 + meta > n) return -1;
@@ -238,25 +231,62 @@ static int skip_name(const char *name) {
            !strcmp(name, "boot.config") || (l > 4 && (!strcmp(name + l - 4, ".dat") || !strcmp(name + l - 4, ".txt")));
 }
 
-static void list_dir(const char *dir, UFile *f, int *n) {
-    DIR *d = opendir(dir);
-    if (!d) return;
-    struct dirent *e;
-    while ((e = readdir(d)) && *n < MAX_FILES) {
-        if (e->d_name[0] == '.' || skip_name(e->d_name)) continue;
-        struct stat st;
-        char p[1024];
-        snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
-        if (stat(p, &st) || !S_ISREG(st.st_mode) || st.st_size < CONTROL_SIZE) continue;
-        snprintf(f[*n].path, sizeof f[*n].path, "%s", p);
-        f[(*n)++].size = (uint64_t)st.st_size;
-    }
-    closedir(d);
+typedef struct { const char *dir; UFile *f; int n; } UList;
+
+static void list_file(void *ctx, const char *name, int is_folder, uint64_t size) {
+    UList *l = ctx;
+    if (is_folder || skip_name(name) || size < CONTROL_SIZE || l->n == MAX_FILES) return;
+    UFile *f = &l->f[l->n];
+    if (snprintf(f->path, sizeof f->path, "%s/%s", l->dir, name) >= (int)sizeof f->path) return;
+    f->size = size;
+    l->n++;
 }
 
 static int size_desc(const void *a, const void *b) {   // the biggest files first: the threads end together
     uint64_t x = ((const UFile *)a)->size, y = ((const UFile *)b)->size;
     return x < y ? 1 : x > y ? -1 : 0;
+}
+
+// [at, at + n) of f, to be freed; NULL when it cannot be read.
+static uint8_t *read_range(const RomFile *f, uint64_t at, uint64_t n) {
+    uint8_t *b = malloc((size_t)n);
+    if (b && rom_file_read(f, b, n, at) != (int64_t)n) {
+        free(b);
+        b = NULL;
+    }
+    return b;
+}
+
+// The shader objects of f in r, -1 when it has no table this reader knows.
+static long file_objects(const RomFile *f, Range *r) {
+    uint8_t head[48];
+    if (rom_file_read(f, head, sizeof head, 0) != sizeof head) return -1;
+    uint64_t n = sizeof head + (uint64_t)be32(head + 20);
+    uint8_t *b = n <= f->size ? read_range(f, 0, n) : NULL;
+    long found = b ? shader_objects(b, f->size, r) : -1;
+    free(b);
+    return found;
+}
+
+static void scan_file(UScan *s, const RomFile *f, Range *r) {
+    long nr = s->full ? -1 : file_objects(f, r);
+    int whole = nr < 0;
+    if (whole) r[0] = (Range){0, f->size}, nr = 1;
+    for (long q = 0; q < nr; q++) {
+        uint8_t *o = read_range(f, r[q].off, r[q].size);
+        if (!o) {
+            plat_atomic_inc(&s->bad);
+            continue;
+        }
+        long nb = 0, k = programs_in(o, (size_t)r[q].size, s->sink, s->ctx);
+        k += blobs_in(o, (size_t)r[q].size, s->sink, s->ctx, &nb);
+        plat_atomic_add(&s->found, k);
+        plat_atomic_add(&s->blobs, nb);
+        plat_atomic_add(&s->read, (int64_t)r[q].size);
+        free(o);
+    }
+    if (whole) plat_atomic_inc(&s->whole);
+    else plat_atomic_add(&s->objects, nr);
 }
 
 static void scan_worker(void *arg) {
@@ -265,48 +295,29 @@ static void scan_worker(void *arg) {
     for (;;) {
         int64_t i = plat_atomic_inc(&s->next) - 1;
         if (i >= s->n || !r) break;
-        UFile *f = &s->f[i];
-        int fd = open(f->path, O_RDONLY | O_CLOEXEC);
-        const uint8_t *b = fd >= 0 ? mmap(NULL, (size_t)f->size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
-        if (fd >= 0) close(fd);
-        if (b == MAP_FAILED) {
-            plat_atomic_inc(&s->bad);
+        RomFile f;
+        if (rom_file_open(s->f[i].path, &f)) {
+            scan_file(s, &f, r);
+            rom_file_close(&f);
         } else {
-            size_t n = (size_t)f->size;
-            long nb = 0, k = 0, nr = s->full ? -1 : shader_objects(b, n, r);
-            if (nr < 0) {   // no table this reader knows: the whole file
-                madvise((void *)b, n, MADV_SEQUENTIAL);
-                k = programs_in(b, n, s->sink, s->ctx) + blobs_in(b, n, s->sink, s->ctx, &nb);
-                plat_atomic_inc(&s->whole);
-                plat_atomic_add(&s->read, (int64_t)n);
-            } else {
-                for (long q = 0; q < nr; q++) {
-                    const uint8_t *o = b + r[q].off;
-                    k += programs_in(o, (size_t)r[q].size, s->sink, s->ctx) + blobs_in(o, (size_t)r[q].size, s->sink, s->ctx, &nb);
-                    plat_atomic_add(&s->read, (int64_t)r[q].size);
-                }
-                plat_atomic_add(&s->objects, nr);
-            }
-            plat_atomic_add(&s->found, k);
-            plat_atomic_add(&s->blobs, nb);
-            munmap((void *)b, n);
+            plat_atomic_inc(&s->bad);
         }
-        if (s->done) plat_atomic_add(s->done, (int64_t)f->size);
+        if (s->done) plat_atomic_add(s->done, (int64_t)s->f[i].size);
     }
     free(r);
 }
 
-static long u_scan(const char *romfs, int threads, ShaderProgSink sink, void *ctx, volatile int64_t *done,
+static long u_scan(int threads, ShaderProgSink sink, void *ctx, volatile int64_t *done,
                    volatile int64_t *total) {
     const char *mode = getenv("CB_SHADER_SCAN");
     UScan s = {.sink = sink, .ctx = ctx, .done = done, .full = mode && !strcmp(mode, "full")};
     s.f = calloc(MAX_FILES, sizeof *s.f);
     if (!s.f) return -1;
-    char dir[1024];
-    snprintf(dir, sizeof dir, "%s/Data", romfs);
-    list_dir(dir, s.f, &s.n);
-    snprintf(dir, sizeof dir, "%s/Data/Resources", romfs);
-    list_dir(dir, s.f, &s.n);
+    UList list = {"Data", s.f, 0};
+    rom_files_list(list.dir, list_file, &list);
+    list.dir = "Data/Resources";
+    rom_files_list(list.dir, list_file, &list);
+    s.n = list.n;
     qsort(s.f, (size_t)s.n, sizeof *s.f, size_desc);
     uint64_t bytes = 0;
     for (int i = 0; i < s.n; i++) bytes += s.f[i].size;

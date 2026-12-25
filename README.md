@@ -21,11 +21,15 @@ couldn't find a recompilation of either. So I made one. The game's code is conve
 Linux program on your own computer.
 
 > **Country-Box includes nothing from the games.** You bring your own copy; the launcher checks it, builds the game
-> and runs it. Nothing here extracts or decrypts anything, and this project never says where to obtain a game.
+> and runs it. An `.nsp` or `.xci` is read where it is, with the key file you dumped yourself, and never copied. This
+> project never says where to obtain a game or keys.
+
+This is a fork of [zWalt01/Country-Box](https://github.com/zWalt01/Country-Box) that adds one thing: the games are read
+straight from the player's own packages, so no extracted copy of 7 to 13 GB has to stay on the disk.
 
 ## Requirements
 
-**Your own copy of the game** — Nintendo Switch, extracted into a folder with `exefs/` and `romfs/`. Version 1.0.0 with no update applied, or Tropical Freeze 1.0.2 (update v131072 applied) and Returns HD 1.1.0 (update v65536 applied):
+**Your own copy of the game** — Nintendo Switch, as an `.nsp` or `.xci` (with your own `prod.keys`), or extracted into a folder with `exefs/` and `romfs/`. Version 1.0.0 with no update applied, or Tropical Freeze 1.0.2 (update v131072 applied) and Returns HD 1.1.0 (update v65536 applied):
 
 | Game | Version | Region tested | Title ID |
 |---|---|---|---|
@@ -56,7 +60,7 @@ OpenH264 Video Codec provided by Cisco Systems, Inc. [Licence](core/tools/openh2
 ## Install
 
 1. Download the AppImage from [Releases](https://github.com/zWalt01/Country-Box/releases) and make it executable.
-2. Open it, choose **Add your copy**, and point it at your game folder.
+2. Open it, choose **Add your copy**, and choose your `.nsp` or `.xci`, or your game folder. An update's `.nsp` in the same folder is found by itself.
 3. Press **PREPARE** — about 9 minutes for *Returns HD* and 2½ for *Tropical Freeze* on an 8-core PC, once.
 4. Press **PLAY**.
 

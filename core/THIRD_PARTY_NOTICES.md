@@ -66,6 +66,12 @@ These rows are copied from fe3h-pc-recomp's `THIRD_PARTY_NOTICES.md` at `47ef991
 | hactool (built by `tools/build_hactool.py`) | https://github.com/SciresM/hactool | ISC | `bin/hactool.exe` (`licenses/hactool-LICENSE.txt`) |
 | SDL 3.4.18 upstream release, libopus, Vulkan headers and loader import library, Vulkan Memory Allocator, libvpx, openh264 headers (MSYS2 packages) | see the rows above | see the rows above | `bin/`, `runtime/deps/` (`licenses/`) |
 
+## The player's packages
+
+| Component | Source | License | How it is used |
+|---|---|---|---|
+| switch-package-reader | https://github.com/SomeoneIsWorking/switch-package-reader | MIT | submodule `runtime/third_party/switch-package-reader`, in the launcher and the games: reads an NSP or XCI in place |
+
 ## Compiler runtime in a source build
 
 Copied from totk-pc-recomp at the same commit. A build with MSYS2 UCRT64 links these into the game executable.

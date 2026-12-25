@@ -298,7 +298,7 @@ std::string update_api_url(const std::string &home) {
     if (e && *e) return e;
     std::string ini = update_ini_value(home, "api_url");
     if (!ini.empty()) return ini;
-    return "https://api.github.com/repos/zWalt01/Country-Box/releases/latest";
+    return "https://api.github.com/repos/SomeoneIsWorking/Country-Box/releases/latest";
 }
 
 std::string update_ensure_dir(const std::string &home, const char *leaf, std::string *err) {

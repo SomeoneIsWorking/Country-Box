@@ -6,7 +6,8 @@
 //
 // Country-Box: or by the player's extracted RomFS directory (ROMFS_DIRECTORY in romfs_config.h, tools/romfs_index.py
 // write_dir): the index rows carry each file's size, an open opens <romfs>/<path> (its size checked against the row)
-// and the handle reads that file, as an overlay handle does; there is no image to size, hash or map.
+// and the handle reads that file, as an overlay handle does; there is no image to size, hash or map. Those files come
+// from rom_files.c, which reads them out of the player's packages when the folder names some.
 //
 // Input: <romfs>/romfs.bin (rt_config()->romfs), whose six IVFC levels and SHA-256 were verified when it was set up, and
 // romfs-index.bin next to the executable (MP4_ROMFS_INDEX overrides), which tools/romfs_index.py wrote together with
@@ -38,6 +39,7 @@
 #include "platform/platform.h"
 #include "fs.h"
 #include "host.h"
+#include "rom_files.h"
 #include "romfs_config.h"
 #include "romfs_path.h"
 
@@ -64,6 +66,9 @@ static pthread_rwlock_t lock = PTHREAD_RWLOCK_INITIALIZER;   // shared for handl
 static uint64_t handles[NH];         // file index + 1; 0 is free
 static uint32_t handle_ovl[NH];      // overlay slot + 1 of an open handle, 0 = original
 static int handle_file[NH];          // the handle's open overlay file descriptor, when handle_ovl is set
+#ifdef ROMFS_DIRECTORY
+static uint64_t handle_at[NH];       // where the handle's file starts in handle_file (rom_files.h)
+#endif
 static Overlay *overlays;            // sorted by RomFS index after overlay_init
 static size_t noverlay, overlay_cap;
 static char **added;                 // RomFS paths of the added files, sorted; added[k] is index file_count + k
@@ -113,6 +118,7 @@ static int64_t read_at(int f, void *buf, uint32_t n, uint64_t off) {
 }
 static int64_t read_at_inner(int f, void *buf, uint32_t n, uint64_t off) {
     mem_thaw((uintptr_t)buf, n);   // the kernel's write would fail on a frozen page instead of faulting
+    if (f == ROM_IN_PACKAGE) return rom_package_read(buf, n, off);
     for (;;) {
         ssize_t got = pread(f, buf, n, (off_t)off);
         if (got >= 0) return got;
@@ -294,19 +300,15 @@ static int overlay_load(const char *dir, int optional) {
             // Country-Box: a directory build serves the extracted RomFS, so `image` is -1 and the original is a file
             // there; hash it exactly as the overlay file below is hashed. (romfs.bin offsets only exist in the packed
             // build.) A size or hash mismatch still stops the start, like the packed path.
-            char orig_path[8400];
-            need(snprintf(orig_path, sizeof orig_path, "%s/%s", rt_config()->romfs, name) < (int)sizeof orig_path,
-                 "overlay original path");
-            int of = open_read(orig_path);
-            if (of < 0) BAD("RomFS overlay: the original %s cannot be opened (%s)", orig_path, strerror(errno));
-            Identity oid = identity_of(of);
-            if (oid.size != e.size) {
-                close(of);
-                BAD("RomFS overlay: the original %s has %llu bytes, the index says %llu", orig_path,
-                    (unsigned long long)oid.size, (unsigned long long)e.size);
+            RomFile of;
+            if (!rom_file_open(name, &of)) BAD("RomFS overlay: the original %s cannot be opened", name);
+            if (of.size != e.size) {
+                rom_file_close(&of);
+                BAD("RomFS overlay: the original %s has %llu bytes, the index says %llu", name,
+                    (unsigned long long)of.size, (unsigned long long)e.size);
             }
-            sha_range(of, 0, e.size, hex, 0);
-            close(of);
+            sha_range(of.fd, of.at, e.size, hex, 0);
+            rom_file_close(&of);
 #else
             sha_range(image, e.offset, e.size, hex, 0);
 #endif
@@ -576,9 +578,8 @@ static void init_once(void) {
     const char *dir = rt_config()->romfs;
 #ifdef ROMFS_DIRECTORY
     need(snprintf(image_file, sizeof image_file, "%s", dir) < (int)sizeof image_file, "romfs path");
-    struct stat st;
-    if (stat(image_file, &st) || !S_ISDIR(st.st_mode))
-        rt_fatal("RomFS directory %s missing; pass --romfs or set MP4_ROMFS", image_file);
+    const char *why;
+    if (!rom_files_ready(&why)) rt_fatal("%s", why);
     rt_log("RomFS directory %s: %llu files, %.1f GiB", image_file, (unsigned long long)file_count,
            ROMFS_TOTAL_SIZE / 1073741824.0);
 #else
@@ -688,15 +689,13 @@ uint32_t romfs_open(uint64_t *out, const char *path, int mode) {
     uint32_t ov = overlay_slot(i);
     int f = -1;
 #ifdef ROMFS_DIRECTORY
+    RomFile rom = {.fd = -1};
     if (!ov && i < file_count) {   // the file itself, by the index's spelling of its path
         Entry e = entry(i);
-        char full[4200];
-        need(snprintf(full, sizeof full, "%s/%s", image_file, entry_name(e)) < (int)sizeof full, "romfs file path");
-        f = open_read(full);
-        struct stat st;
-        if (f < 0 || fstat(f, &st) || (uint64_t)st.st_size != e.size)
-            rt_fatal("RomFS file %s is missing or changed size since the build (%llu bytes indexed)", full,
+        if (!rom_file_open(entry_name(e), &rom) || rom.size != e.size)
+            rt_fatal("RomFS file %s is missing or changed size since the build (%llu bytes indexed)", entry_name(e),
                      (unsigned long long)e.size);
+        f = rom.fd;
     }
 #endif
     if (ov) {
@@ -713,6 +712,9 @@ uint32_t romfs_open(uint64_t *out, const char *path, int mode) {
             handles[j] = i + 1;
             handle_ovl[j] = ov;
             handle_file[j] = f;
+#ifdef ROMFS_DIRECTORY
+            handle_at[j] = rom.at;
+#endif
             *out = ROMFS_HANDLE_BASE + j * 8;
             pthread_rwlock_unlock(&lock);
             return 0;
@@ -730,6 +732,9 @@ static int handle_source(uint64_t h, int *f, uint64_t *base, uint64_t *size) {
     uint64_t i = handles[j];
     uint32_t ov = handle_ovl[j];
     int of = handle_file[j];
+#ifdef ROMFS_DIRECTORY
+    uint64_t at = handle_at[j];
+#endif
     pthread_rwlock_unlock(&lock);
     if (!i) return 0;
     if (ov) {
@@ -740,10 +745,11 @@ static int handle_source(uint64_t h, int *f, uint64_t *base, uint64_t *size) {
         Entry e = entry(i - 1);
 #ifdef ROMFS_DIRECTORY
         *f = of;   // the file romfs_open opened; rows have offset 0
+        *base = at;
 #else
         *f = image;
-#endif
         *base = e.offset;
+#endif
         *size = e.size;
     }
     return 1;

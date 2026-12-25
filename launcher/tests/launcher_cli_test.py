@@ -69,7 +69,7 @@ def main():
         (tmp / 'packed').mkdir()
         (tmp / 'packed' / 'game.nsp').write_bytes(b'')
         code, r = run(exe, home, '--verify', 'dkcrhd', str(tmp / 'packed'))
-        check(r and r['result'] == 'packed' and 'decrypt' in r['explain'], 'a packed file is refused without unpacking')
+        check(r and r['result'] == 'packed' and 'game.nsp' in r['explain'], 'a damaged package is named')
         (tmp / 'half' / 'exefs').mkdir(parents=True)
         code, r = run(exe, home, '--verify', 'dkcrhd', str(tmp / 'half'))
         check(r and r['result'] == 'not_extracted' and any('romfs' in d for d in r['details']), 'a copy without romfs/ says so')

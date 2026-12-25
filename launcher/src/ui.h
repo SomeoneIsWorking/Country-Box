@@ -85,6 +85,7 @@ private:
         std::string name, path;
         std::string game;   // a game copy found right there (exefs/main.npdm title id), "" otherwise
         bool copy = false;  // holds exefs/ and romfs/
+        bool package = false;   // a file: an NSP or XCI
         bool build = false; // holds country-box: a build to import
     };
 

@@ -86,9 +86,12 @@ static void usage(FILE *to = stderr) {
             "  --data-dir DIR           keep everything (builds, saves, settings, logs, caches) in DIR for this run\n"
             "                           (--home DIR and CB_LAUNCHER_HOME=DIR are the same). Default: the folder\n"
             "                           Country-Box-data next to the AppImage or the extracted Country-Box folder\n"
-            "  --add [GAME] FOLDER      check your extracted copy (the folder with exefs/ and romfs/) and keep it;\n"
-            "                           without GAME the copy says which game it is\n"
-            "  --verify [GAME] FOLDER [--quick]  only check a copy (JSON; exit 0 when it is good)\n"
+            "  --add [GAME] COPY        check your copy and keep it: the folder with exefs/ and romfs/, or your NSP or\n"
+            "                           XCI (or its folder, with the update's), which is read where it is and never\n"
+            "                           copied; without GAME the copy says which game it is\n"
+            "  --verify [GAME] COPY [--quick]  only check a copy (JSON; exit 0 when it is good)\n"
+            "  --keys FILE              your prod.keys, for an NSP or XCI (default: beside it, ~/.switch, or where an\n"
+            "                           emulator keeps it)\n"
             "  --set-build GAME DIR     play the build in DIR (DIR/country-box) instead of the data folder's\n"
             "  --move-library DIR       move the library to DIR (or DIR/Country-Box when DIR has files)\n"
             "  --library-choice keep|here|DIR  first start of 1.0.7 with a library in ~/.local/share: keep it there,\n"
@@ -358,9 +361,8 @@ static int run_setup(Library &lib, const std::vector<std::string> &args) {
             fprintf(stderr, "launcher: %s: %s %s %s\n", name.c_str(), r.headline.c_str(), r.explain.c_str(), r.hint.c_str());
             return 4;
         }
-        lib.set_copy(*g, r);
         std::string err;
-        if (!lib.save(&err)) return fprintf(stderr, "launcher: %s\n", err.c_str()), 1;
+        if (!lib.set_copy(*g, r, &err) || !lib.save(&err)) return fprintf(stderr, "launcher: %s\n", err.c_str()), 1;
         const PrepProfile *prof = prep_profile(g->id);
         double lift_w = prof ? prof->lift_s : 100, comp_w = prof ? prof->compile_s : 500;
         double w[] = {2, lift_w, comp_w, std::max(lift_w, comp_w) * 0.15}, total = w[0] + w[1] + w[2] + w[3];
@@ -439,6 +441,7 @@ int main(int argc, char **argv) {
             library_choice = next();
             if (library_choice.empty()) return fprintf(stderr, "launcher: --library-choice takes keep, here or a folder\n"), usage(), 2;
         }
+        else if (a == "--keys") setenv("CB_KEYS", next().c_str(), 1);
         else if (a == "--quick") quick = true;
         else if (a == "--shaders") shaders_only = true;
         else if (a == "--status" || a == "--verify" || a == "--add" || a == "--set-build" || a == "--play" ||
@@ -624,9 +627,8 @@ int main(int argc, char **argv) {
         printf("%s\n", verify_json(g->id, r).c_str());
         if (r.kind != VerifyResult::Ok) return 1;
         if (action == "--add") {
-            lib.set_copy(*g, r);
             std::string err;
-            if (!lib.save(&err)) return fprintf(stderr, "launcher: %s\n", err.c_str()), 1;
+            if (!lib.set_copy(*g, r, &err) || !lib.save(&err)) return fprintf(stderr, "launcher: %s\n", err.c_str()), 1;
         }
         return 0;
     }
@@ -688,6 +690,8 @@ int main(int argc, char **argv) {
     if (action == "--play") {
         std::string err;
         if (!lib.play(*g, &err)) {
+            if (g->state == GameState::CopyMissing)   // the window asks where the copy is now
+                return run_hub(lib, w, h, fullscreen, shot_dir, auto_steps, hub_migration, err);
             std::string name = g->manifest ? g->manifest->name : g->id;
             return tell_player(name, name + " can't start yet: " + err + "\nOpen Country-Box to finish setting it up."), 1;
         }

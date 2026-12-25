@@ -14,6 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 IMGUI = ROOT / 'core' / 'runtime' / 'third_party' / 'imgui'
+READER = ROOT / 'core' / 'runtime' / 'third_party' / 'switch-package-reader' / 'src'   # the player's NSP or XCI, read in place
 BACKENDS = HERE / 'third_party' / 'imgui_backends'
 WARN = ['-Wall', '-Wno-c23-extensions']
 COMMON = ['-O2', '-g', '-fno-strict-aliasing', '-D_GNU_SOURCE', f'-ffile-prefix-map={HERE.parent}=.']
@@ -71,7 +72,7 @@ def main():
 
     if is_win:
         compat_dir = ROOT / 'core' / 'runtime' / 'platform' / 'compat'
-        inc = ['-I', str(HERE / 'src'), '-I', str(IMGUI), '-I', str(BACKENDS), '-I', str(compat_dir)]
+        inc = ['-I', str(HERE / 'src'), '-I', str(IMGUI), '-I', str(READER), '-I', str(BACKENDS), '-I', str(compat_dir)]
         if deps and (deps / 'include').is_dir():
             inc += ['-I', str(deps / 'include')]
         defs = [f'-DCB_VERSION=\\"{version}\\"', '-D_WIN32_WINNT=0x0A00']
@@ -80,11 +81,11 @@ def main():
             libs += ['-L' + str(deps / 'lib')]
         libs += ['-lSDL3', '-lkernel32', '-luser32', '-lshell32', '-lgdi32', '-lole32', '-luuid', '-lversion', '-lwinhttp']
     else:
-        inc = ['-I', str(HERE / 'src'), '-I', str(IMGUI), '-I', str(BACKENDS)] + pkg('--cflags')
+        inc = ['-I', str(HERE / 'src'), '-I', str(IMGUI), '-I', str(READER), '-I', str(BACKENDS)] + pkg('--cflags')
         defs = [f'-DCB_VERSION=\\"{version}\\"']
         libs = pkg('--libs') + ['-ldl', '-lpthread']
 
-    srcs = sorted(HERE.glob('src/*.c')) + sorted(HERE.glob('src/*.cpp')) + sorted(BACKENDS.glob('*.cpp')) + \
+    srcs = sorted(READER.glob('*.c')) + sorted(HERE.glob('src/*.c')) + sorted(HERE.glob('src/*.cpp')) + sorted(BACKENDS.glob('*.cpp')) + \
         [IMGUI / n for n in ('imgui.cpp', 'imgui_draw.cpp', 'imgui_tables.cpp', 'imgui_widgets.cpp')]
     q = lambda p: str(p).replace('\\', '/').replace('$', '$$').replace(' ', '$ ').replace(':', '$:')
     

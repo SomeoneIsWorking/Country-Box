@@ -85,18 +85,23 @@ def write(romfs, out):
     return count, len(index), time.monotonic() - t0
 
 
+def dir_files(romfs):
+    """(path, size) of each RomFS file: of the tree, or of files.tsv ("size<TAB>path" lines), which the launcher writes
+    beside packages.txt for a game read from the player's packages (runtime/rom_files.h)."""
+    if (romfs / 'packages.txt').is_file():
+        rows = (line.split('\t', 1) for line in (romfs / 'files.tsv').read_text(encoding='utf-8').splitlines())
+        return [(path, int(size)) for size, path in rows]
+    return [(p.relative_to(romfs).as_posix(), p.stat().st_size) for p in romfs.rglob('*') if p.is_file()]
+
+
 def write_dir(romfs, out):
     """Country-Box: romfs-index.bin and romfs_config.h for an extracted RomFS directory (the player's romfs/ tree, no
     romfs.bin): each row's offset is 0 and its size the file's, and ROMFS_DIRECTORY tells runtime/romfs.c to open
     <romfs>/<path> per file. ROMFS_IMAGE_SIZE is the sum of the sizes (for the log); there is no image hash. Returns
     (file count, index bytes, seconds)."""
     t0 = time.monotonic()
-    files, total = [], 0
-    for p in romfs.rglob('*'):
-        if p.is_file():
-            n = p.stat().st_size
-            files.append({'path': p.relative_to(romfs).as_posix(), 'offset': 0, 'size': n})
-            total += n
+    files = [{'path': path, 'offset': 0, 'size': size} for path, size in dir_files(romfs)]
+    total = sum(f['size'] for f in files)
     if not files:
         sys.exit(f'romfs_index: {romfs} holds no files')
     big = max(f['size'] for f in files)

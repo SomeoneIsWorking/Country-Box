@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.12.1 — 2026-12-25 (SomeoneIsWorking's fork)
+
+- **The games are read from your own NSP or XCI** — **Add your copy** takes the package itself, or its folder with the
+  update's package in it, and nothing is extracted: Returns HD needs 13 GB less, Tropical Freeze 7 GB less. An extracted
+  copy still works. When the file has moved, the launcher opens and asks where it is.
+- Both games prepare once more after updating (the runtime changed). Saves and settings stay.
+
 ## 1.0.12 — 2026-12-12
 
 ### 🙏 Sorry, Windows players

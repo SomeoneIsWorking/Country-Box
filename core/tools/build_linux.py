@@ -52,7 +52,8 @@ def pkg(flag, names):
 def runtime_sources():
     """Every runtime C and C++ file of the binary: runtime/*.c, *.cpp, platform/*.c, ui/*.cpp and Dear ImGui (with its
     Vulkan back end). kernel_probe_spin.c is lifted-run code, built with the generated flags."""
-    pats = ('*.c', '*.cpp', 'platform/*.c', 'ui/*.cpp', 'third_party/imgui/*.cpp', 'third_party/imgui/backends/*.cpp')
+    pats = ('*.c', '*.cpp', 'platform/*.c', 'ui/*.cpp', 'third_party/imgui/*.cpp', 'third_party/imgui/backends/*.cpp',
+            'third_party/switch-package-reader/src/*.c')
     is_win = sys.platform == 'win32' or os.name == 'nt'
     skip = {'kernel_probe_spin.c'}
     if is_win:
@@ -249,7 +250,7 @@ def main():
                                                           a.version, game))
     if (paths['romfs'] / 'index.json').is_file():
         count, size, dt = bg.romfs_index.write(paths['romfs'], out)
-    elif paths['romfs'].is_dir():   # the extracted tree: runtime/romfs.c opens each file (ROMFS_DIRECTORY)
+    elif paths['romfs'].is_dir():   # the extracted tree or packages.txt: runtime/rom_files.c opens each file (ROMFS_DIRECTORY)
         count, size, dt = bg.romfs_index.write_dir(paths['romfs'], out)
     else:
         sys.exit(f'{paths["romfs"]}: no RomFS (neither index.json + romfs.bin nor an extracted directory)')

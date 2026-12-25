@@ -18,11 +18,10 @@ extern "C" {
 typedef void (*ShaderProgSink)(void *ctx, int stage, const uint8_t *control, const uint8_t *code, uint32_t length);
 typedef struct {
     const char *name;
-    int (*detect)(const char *romfs);                      // 1 when the RomFS tree is this source's layout
+    int (*detect)(void);                                   // 1 when the RomFS tree is this source's layout
     // Calls sink for every program; *done and *total (bytes) follow the scan for the progress screen. Returns the
     // programs found, -1 on failure.
-    long (*scan)(const char *romfs, int threads, ShaderProgSink sink, void *ctx, volatile int64_t *done,
-                 volatile int64_t *total);
+    long (*scan)(int threads, ShaderProgSink sink, void *ctx, volatile int64_t *done, volatile int64_t *total);
 } ShaderProgSource;
 
 extern const ShaderProgSource shader_src_unity;            // shader_src_unity.c: Unity NVN player data (Returns HD)
@@ -72,7 +71,6 @@ typedef void (*ShaderPrepProgressFn)(const ShaderPrepProgress *p, void *ctx);   
 // ---- the preparation
 typedef struct {
     const char *name;                                      // for the log and the screen ("Donkey Kong Country Returns HD")
-    const char *romfs;                                     // the user's extracted RomFS
     const ShaderProgSource *source;                        // NULL: none (only recorded programs are used)
 } ShaderPrepGame;
 

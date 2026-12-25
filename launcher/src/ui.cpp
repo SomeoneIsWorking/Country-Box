@@ -204,9 +204,8 @@ void Ui::frame(float scale, float t) {
         flow_ = Flow::Result;
         if (result_.kind == VerifyResult::Ok) {
             if (Game *g = lib_.find(result_game_)) {
-                lib_.set_copy(*g, result_);
                 std::string err;
-                if (!lib_.save(&err)) toast(err, art::kBad);
+                if (!lib_.set_copy(*g, result_, &err) || !lib_.save(&err)) toast(err, art::kBad);
             }
         }
         request_focus();
@@ -467,17 +466,17 @@ void Ui::draw_card(Game &g, ImVec2 mn, ImVec2 mx, bool) {
                 start_import(g.id);
             if (button(("##change" + g.id).c_str(), "Change copy", V(mn.x + pad + half + 12 * s_, sy), V(half, sec_h),
                        IM_COL32(70, 54, 30, 255), !lib_.any_running(), fonts.body))
-                open_browse(g.id, fs::path(g.copy).parent_path().string());
+                open_browse(g.id, Library::copy_place(g));
         } else if (shaders_state) {
             if (button(sid.c_str(), "Prepare shaders", V(mn.x + pad, sy), V(half, sec_h), IM_COL32(70, 54, 30, 255),
                        !lib_.any_running(), fonts.body))
                 start_prepare(g.id, true);
             if (button(("##change" + g.id).c_str(), "Change copy", V(mn.x + pad + half + 12 * s_, sy), V(half, sec_h),
                        IM_COL32(70, 54, 30, 255), !lib_.any_running(), fonts.body))
-                open_browse(g.id, fs::path(g.copy).parent_path().string());
+                open_browse(g.id, Library::copy_place(g));
         } else if (button(sid.c_str(), "Change copy", V(mn.x + pad, sy), V(bw, sec_h), IM_COL32(70, 54, 30, 255), !lib_.any_running(),
                           fonts.body))
-            open_browse(g.id, fs::path(g.copy).parent_path().string());
+            open_browse(g.id, Library::copy_place(g));
     }
 }
 
@@ -503,7 +502,7 @@ void Ui::open_browse(const std::string &game, const std::string &dir) {
     for (auto it = fs::directory_iterator("/mnt", ec); !ec && it != fs::directory_iterator(); it.increment(ec))
         if (it->is_directory(ec) && !fs::is_empty(it->path(), ec)) places_.push_back({"Drive: " + it->path().filename().string(), it->path().string()});
     for (auto &g : lib_.games())
-        if (!g.copy.empty()) places_.push_back({"Next to your other copy", fs::path(g.copy).parent_path().string()});
+        if (!g.copy.empty()) places_.push_back({"Next to your other copy", Library::copy_place(g)});
     std::string start = dir;
     if (start.empty() || !fs::is_directory(start, ec)) start = home ? home : "/";
     list_dir(start);
@@ -522,8 +521,10 @@ void Ui::list_dir(const std::string &dir) {
          it.increment(ec)) {
         std::error_code e2;
         std::string name = it->path().filename().string();
-        if (name.empty() || name[0] == '.' || !it->is_directory(e2)) continue;
+        bool package = !browse_import_ && !browse_library_ && is_package_file(it->path()) && it->is_regular_file(e2);
+        if (name.empty() || name[0] == '.' || (!package && !it->is_directory(e2))) continue;
         Entry e{name, it->path().string(), "", false};
+        e.package = package;
         if (fs::is_directory(it->path() / "exefs", e2) && fs::is_directory(it->path() / "romfs", e2)) {
             e.copy = true;
             std::string tid = npdm_title_id((it->path() / "exefs").string());
@@ -537,6 +538,7 @@ void Ui::list_dir(const std::string &dir) {
     if (ec) browse_note_ = "This folder can't be opened.";
     std::sort(entries_.begin(), entries_.end(), [](const Entry &a, const Entry &b) {
         if (a.copy != b.copy) return a.copy;
+        if (a.package != b.package) return b.package;
         return strcasecmp(a.name.c_str(), b.name.c_str()) < 0;
     });
 }
@@ -559,7 +561,7 @@ void Ui::draw_browse(ImVec2 mn, ImVec2 mx) {
     } else {
         shadow_text(fonts.title, V(x, y), art::kBanana, "Add your copy", 2 * s_);
         y += fonts.title->FontSize + 2 * s_;
-        text_at(fonts.body, V(x, y), art::kCream, std::string("of ") + (m ? m->name : flow_game_) + ". Choose the folder that holds exefs and romfs.",
+        text_at(fonts.body, V(x, y), art::kCream, std::string("of ") + (m ? m->name : flow_game_) + ". Choose your NSP or XCI, or the folder that holds exefs and romfs.",
                 mx.x - x - pad);
     }
     y += fonts.body->FontSize + 18 * s_;
@@ -644,7 +646,7 @@ void Ui::draw_browse(ImVec2 mn, ImVec2 mx) {
         bool hot = (ImGui::IsItemHovered() && !list_dragged_) || (ImGui::IsItemFocused() && nav_visible());
         ImDrawList *cl = ImGui::GetWindowDrawList();
         if (hot) cl->AddRectFilled(p, V(p.x + rw, p.y + rh), IM_COL32(246, 201, 69, 50), 12 * s_), cl->AddRect(p, V(p.x + rw, p.y + rh), art::kBanana, 12 * s_, 0, 3 * s_);
-        art::icon_folder(cl, V(p.x + 14 * s_, p.y + 14 * s_), V(p.x + 50 * s_, p.y + rh - 14 * s_), e && (e->copy || (browse_import_ && e->build)) ? art::kBanana : IM_COL32(196, 160, 96, 255));
+        art::icon_folder(cl, V(p.x + 14 * s_, p.y + 14 * s_), V(p.x + 50 * s_, p.y + rh - 14 * s_), e && (e->copy || e->package || (browse_import_ && e->build)) ? art::kBanana : IM_COL32(196, 160, 96, 255));
         cl->AddText(fonts.body, fonts.body->FontSize, V(p.x + 64 * s_, p.y + (rh - fonts.body->FontSize) * 0.5f), art::kCream, label.c_str());
         if (e && e->copy && !browse_import_ && !browse_library_) {
             const Manifest *gm = e->game.empty() ? nullptr : manifest_get(e->game);
@@ -668,7 +670,7 @@ void Ui::draw_browse(ImVec2 mn, ImVec2 mx) {
     if (dir_ != "/" && row("##up", "..  (up one folder)", nullptr)) go = fs::path(dir_).parent_path().string();
     for (size_t i = 0; i < entries_.size(); i++) {
         if (row("##d" + std::to_string(i), entries_[i].name, &entries_[i])) {
-            if (!browse_import_ && !browse_library_ && entries_[i].copy) start_check(flow_game_, entries_[i].path);
+            if (!browse_import_ && !browse_library_ && (entries_[i].copy || entries_[i].package)) start_check(flow_game_, entries_[i].path);
             else go = entries_[i].path;
         }
     }
@@ -777,6 +779,7 @@ void Ui::browse_go(const std::string &text) {
         if (const char *h = getenv("HOME")) p = h + p.substr(1);
     if (p.empty()) return;
     std::error_code ec;
+    if (!browse_import_ && !browse_library_ && is_package_file(p) && fs::is_regular_file(p, ec)) return start_check(flow_game_, p);
     if (fs::is_regular_file(p, ec)) p = fs::path(p).parent_path().string();   // a file inside the folder: its folder
     if (!fs::is_directory(p, ec)) {
         toast("That folder doesn't exist: " + p, IM_COL32(150, 90, 40, 255));
@@ -1373,7 +1376,7 @@ void Ui::draw_result(ImVec2 mn, ImVec2 mx) {
         bx -= 24 * s_;
     }
     bx -= 340 * s_;
-    if (button("##again", "Choose another folder", V(bx, by), V(340 * s_, bh), r.kind == VerifyResult::OtherGame ? kButton : art::kBanana, true, fonts.big))
+    if (button("##again", "Choose another copy", V(bx, by), V(340 * s_, bh), r.kind == VerifyResult::OtherGame ? kButton : art::kBanana, true, fonts.big))
         open_browse(result_game_, fs::path(r.root.empty() ? result_path_ : r.root).parent_path().string());
     bx -= 24 * s_ + 200 * s_;
     if (button("##close", "Cancel", V(bx, by), V(200 * s_, bh), IM_COL32(90, 60, 34, 255), true, fonts.big)) finish_flow();
@@ -1395,7 +1398,7 @@ void Ui::show_update_ask() {
 void Ui::start_update() {
     if (!update_info_.available || update_ || under_recomplauncher()) return;
 #ifdef _WIN32
-    SDL_OpenURL("https://github.com/zWalt01/Country-Box/releases/latest");
+    SDL_OpenURL("https://github.com/SomeoneIsWorking/Country-Box/releases/latest");
     toast("Extract the new ZIP over your Country-Box folder.", art::kGood);
     if (flow_ == Flow::UpdateAsk) finish_flow();
     return;

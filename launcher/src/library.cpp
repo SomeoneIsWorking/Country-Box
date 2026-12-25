@@ -143,7 +143,7 @@ bool Library::save(std::string *err) const {
     {
         std::ofstream f(tmp);
         f << "# Country-Box launcher: your games, written by the launcher (country-box-launcher --add / --set-build).\n"
-             "# copy = the checked folder with exefs/ and romfs/; build = the folder of the game binary (country-box).\n";
+             "# copy = the checked folder with exefs/ and romfs/ (packages/<game>: read from your own packages); build = the folder of the game binary (country-box).\n";
         for (auto &g : games_) {
             if (g.copy.empty() && !g.build_set) continue;
             f << "\n[" << g.id << "]\n";
@@ -206,12 +206,17 @@ void Library::refresh(Game &g) {
     }
     if (g.copy.empty()) {
         g.state = GameState::NotInstalled;
-        g.detail = "Add your own extracted copy of the game to start.";
+        g.detail = "Add your own copy of the game to start.";
         return;
     }
     if (!exists_dir(g.copy + "/exefs") || !exists_dir(g.copy + "/romfs")) {
         g.state = GameState::CopyMissing;
         g.detail = "Your copy isn't at " + g.copy + " anymore. Connect its drive or add it again.";
+        return;
+    }
+    if (std::string gone = missing_package(library_packages(g.copy)); !gone.empty()) {
+        g.state = GameState::CopyMissing;
+        g.detail = "Your file isn't at " + gone + " anymore. Connect its drive, or choose where it is now.";
         return;
     }
     if (!g.manifest || g.copy_manifest != g.manifest->id) {
@@ -256,8 +261,23 @@ void Library::refresh() {
     for (auto &g : games_) refresh(g);
 }
 
-void Library::set_copy(Game &g, const VerifyResult &r) {
-    g.copy = r.root;
+std::string Library::copy_place(const Game &g) {
+    PackagePaths p = library_packages(g.copy);
+    return fs::path(p.empty() ? g.copy : p.game).parent_path().string();
+}
+
+bool Library::set_copy(Game &g, const VerifyResult &r, std::string *err) {
+    std::string copy = r.root;
+    if (!r.packages.empty()) {
+        std::string why;
+        std::error_code ec;
+        std::unique_ptr<GameFiles> files = open_packages(r.packages, 0, why);
+        if (!files) return fail(err, why);
+        fs::create_directories(home_ + "/packages", ec);
+        copy = home_ + "/packages/" + g.id;
+        if (!write_library_folder(copy, r.packages, *files, err)) return false;
+    }
+    g.copy = copy;
     if (r.matched) g.manifest = r.matched;   // the version of this copy (its version_key is what Prepare builds)
     g.copy_manifest = g.manifest ? g.manifest->id : "";
     char t[32];
@@ -265,6 +285,7 @@ void Library::set_copy(Game &g, const VerifyResult &r) {
     strftime(t, sizeof t, "%Y-%m-%dT%H:%M", localtime(&now));
     g.copy_checked = t;
     refresh(g);
+    return true;
 }
 
 void Library::forget_copy(Game &g) {

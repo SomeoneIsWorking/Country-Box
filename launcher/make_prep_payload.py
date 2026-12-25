@@ -69,7 +69,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     # core/recomp (the lifter), core/tools (the build), core/runtime (sources: C, C++, headers, third_party)
     copy_tree(CORE / 'recomp', out / 'core' / 'recomp')
-    copy_tree(CORE / 'runtime', out / 'core' / 'runtime')
+    copy_tree(CORE / 'runtime', out / 'core' / 'runtime', skip_files=('.git',))
     (out / 'core' / 'tools').mkdir(parents=True, exist_ok=True)
     for name in TOOLS:
         shutil.copy2(CORE / 'tools' / name, out / 'core' / 'tools' / name)

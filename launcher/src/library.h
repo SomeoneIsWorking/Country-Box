@@ -27,7 +27,8 @@ enum class GameState {
 struct Game {
     std::string id;                 // "dkcrhd", "dkctf"
     const Manifest *manifest = nullptr;
-    std::string copy;               // the checked folder (holds exefs/ and romfs/)
+    std::string copy;               // the checked folder (holds exefs/ and romfs/), or the library's own folder for a
+                                    // game read from packages (packages.h)
     std::string copy_checked;       // when (local time, ISO)
     std::string copy_manifest;      // the manifest id it was checked against
     std::string build_dir;          // where country-box is
@@ -56,8 +57,9 @@ public:
     bool save(std::string *err = nullptr) const;
     void refresh();                    // every game's state, from disk
     void refresh(Game &g);
-    // Records a copy that passed the check (root of the result).
-    void set_copy(Game &g, const VerifyResult &r);
+    // Records a copy that passed the check: the root of the result, or its packages in a library folder of their own.
+    bool set_copy(Game &g, const VerifyResult &r, std::string *err);
+    static std::string copy_place(const Game &g);   // the folder the player's copy lies in
     void forget_copy(Game &g);
     void set_build(Game &g, const std::string &dir);
 

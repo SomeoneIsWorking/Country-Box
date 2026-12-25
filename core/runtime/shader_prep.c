@@ -567,11 +567,10 @@ static ShaderPrepGame g_game_store;
 
 const ShaderPrepGame *shader_prep_game(void) {
     if (g_game) return g_game;
-    g_game_store.romfs = rt_config()->romfs;
-    if (shader_src_unity.detect(g_game_store.romfs)) {
+    if (shader_src_unity.detect()) {
         g_game_store.name = "Donkey Kong Country Returns HD";
         g_game_store.source = &shader_src_unity;
-    } else if (shader_src_dktf.detect(g_game_store.romfs)) {
+    } else if (shader_src_dktf.detect()) {
         g_game_store.name = "Donkey Kong Country: Tropical Freeze";
         g_game_store.source = &shader_src_dktf;
     } else {
@@ -734,7 +733,7 @@ int shader_prep_run(const ShaderPrepGame *g, ShaderPrepProgressFn progress, void
     if (g->source) {
         int64_t total = 0;
         shader_prep_phase(PREP_PHASE_SCAN, 1);
-        long found = g->source->scan(g->romfs, cpus, sink, &W, &shader_prep_count.done, &total);
+        long found = g->source->scan(cpus, sink, &W, &shader_prep_count.done, &total);
         __atomic_store_n(&shader_prep_count.total, total, __ATOMIC_SEQ_CST);
         rt_log("shader_prep: %s: %ld programs in the game files; %lld listed ones from them, %lld through control "
                "patches", g->source->name, found, (long long)W.from_files, (long long)W.from_patches);

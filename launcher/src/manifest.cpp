@@ -12,6 +12,8 @@
 #include <set>
 
 #include "json.h"
+#include "library.h"
+#include "packages.h"
 #include "sha256.h"
 
 namespace fs = std::filesystem;
@@ -150,33 +152,29 @@ const Manifest *manifest_by_id(const std::string &game, const std::string &id) {
 // A game with several supported versions (Tropical Freeze 1.0.0 and 1.0.2): the program files decide which one a copy
 // is. exefs/main's size, then its hash, picks the version; a copy that matches none is checked against the default
 // version, which reports what differs.
-static const Manifest *pick_version(const std::string &game, const fs::path &root) {
-    const auto &all = manifest_versions(game);
-    const Manifest *first = all.empty() ? nullptr : all.front();
-    if (all.size() < 2) return first;
-    std::error_code ec;
-    uint64_t sz = fs::file_size(root / "exefs" / "main", ec);
-    if (ec) return first;
-    char hex[65];
-    bool hashed = false;
-    for (const Manifest *c : all) {
-        const ManifestFile *f = nullptr;
-        for (const ManifestFile &x : c->files)
-            if (x.path == "exefs/main") f = &x;
-        if (!f || f->size != sz) continue;
-        if (!hashed) {
-            if (sha256_file((root / "exefs" / "main").c_str(), hex, nullptr, nullptr)) return first;
-            hashed = true;
+static const Manifest *matching_version(const std::string &game, const GameFiles &files) {
+    uint64_t sz = 0;
+    if (!files.size("exefs/main", sz)) return nullptr;
+    std::string hex;
+    for (const Manifest *c : manifest_versions(game))
+        for (const ManifestFile &f : c->files) {
+            if (f.path != "exefs/main" || f.size != sz) continue;
+            if (hex.empty()) {
+                char h[65];
+                if (files.hash("exefs/main", h, nullptr, nullptr)) return nullptr;
+                hex = h;
+            }
+            if (f.matches(hex)) return c;
         }
-        if (f->matches(hex)) return c;
-    }
-    return first;
+    return nullptr;
 }
 
-std::string npdm_title_id(const std::string &exefs_dir) {
-    std::ifstream f(exefs_dir + "/main.npdm", std::ios::binary);
-    if (!f) return "";
-    std::string b((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+static const Manifest *pick_version(const std::string &game, const GameFiles &files) {
+    const Manifest *m = matching_version(game, files);
+    return m ? m : manifest_get(game);
+}
+
+static std::string title_id_of(const std::string &b) {
     if (b.size() < 0x80 || b.compare(0, 4, "META")) return "";
     uint32_t aci;
     memcpy(&aci, b.data() + 0x70, 4);
@@ -187,6 +185,17 @@ std::string npdm_title_id(const std::string &exefs_dir) {
     snprintf(out, sizeof out, "%016llX", (unsigned long long)id);
     return out;
 }
+
+std::string npdm_title_id(const GameFiles &files) {
+    std::string b;
+    return files.read("exefs/main.npdm", b) ? title_id_of(b) : "";
+}
+
+std::string npdm_title_id(const std::string &exefs_dir) {
+    return npdm_title_id(*open_folder(fs::path(exefs_dir).parent_path().string()));
+}
+
+static uint64_t application_id(const Manifest *m) { return strtoull(m->title_id.c_str(), nullptr, 16); }
 
 // ---- finding the copy's root
 
@@ -238,6 +247,7 @@ static bool find_root(const std::string &path, VerifyResult &r) {
         r.note = "The game folders were found inside " + fs::relative(found[0], p, ec).string() + ".";
         return true;
     }
+    if (packed) r.root = p.string();
     r.kind = packed ? VerifyResult::Packed : VerifyResult::NotExtracted;
     if (!packed) {
         if (is_dir(p / "exefs")) r.details.push_back("exefs is there, but romfs is missing.");
@@ -245,6 +255,64 @@ static bool find_root(const std::string &path, VerifyResult &r) {
         else if (found.size() > 1) r.details.push_back("More than one game was found inside; choose one of them.");
     }
     return false;
+}
+
+// The game in the packages of the chosen path r.root: with the update that makes the newest supported version, else
+// alone. null with r.kind and the reason in r.details.
+static std::unique_ptr<GameFiles> open_found_packages(const std::string &game, VerifyResult &r) {
+    std::string why;
+    const Manifest *m = manifest_get(game);
+    std::vector<PackagePaths> found = find_packages(r.root, application_id(m), why);
+    std::unique_ptr<GameFiles> best;
+    const Manifest *best_version = nullptr;
+    for (auto &paths : found) {
+        std::unique_ptr<GameFiles> files = open_packages(paths, application_id(m), why);
+        if (!files) continue;
+        const Manifest *version = matching_version(game, *files);
+        if (best && (!version || (best_version && version_compare(version->version, best_version->version) <= 0))) continue;
+        best = std::move(files), best_version = version, r.packages = paths;
+    }
+    if (best) {
+        r.kind = VerifyResult::Ok;
+        return best;
+    }
+    for (auto &g : manifest_games()) {
+        std::string other_why;
+        if (g != game && !find_packages(r.root, application_id(manifest_get(g)), other_why).empty()) {
+            r.other_game = g;
+            r.kind = VerifyResult::OtherGame;
+            return nullptr;
+        }
+    }
+    r.kind = VerifyResult::Packed;
+    if (!why.empty()) r.details.push_back(why);
+    return nullptr;
+}
+
+// The files to check: an extracted copy, packages found at the path, or those the library's folder names. null with
+// r.kind when there are none.
+static std::unique_ptr<GameFiles> open_copy(const std::string &game, const std::string &path, VerifyResult &r) {
+    std::error_code ec;
+    PackagePaths known = library_packages(path);
+    if (!known.empty()) {
+        std::string why;
+        r.root = fs::path(known.game).parent_path().string();
+        r.missing_file = missing_package(known);
+        if (!r.missing_file.empty()) {
+            r.kind = VerifyResult::PackageGone;
+            return nullptr;
+        }
+        std::unique_ptr<GameFiles> files = open_packages(known, application_id(manifest_get(game)), why);
+        r.packages = known;
+        if (!files) r.kind = VerifyResult::Packed, r.details.push_back(why);
+        return files;
+    }
+    if (is_package_file(path) && fs::is_regular_file(path, ec)) {
+        r.root = path;
+        return open_found_packages(game, r);
+    }
+    if (find_root(path, r)) return open_folder(r.root);
+    return r.kind == VerifyResult::Packed ? open_found_packages(game, r) : nullptr;
 }
 
 // ---- messages
@@ -271,14 +339,19 @@ static void words(const std::string &game, VerifyResult &r) {
         r.hint = "Connect the drive, or choose the folder again.";
         break;
     case VerifyResult::Packed:
-        r.headline = "This folder holds a packed game file, not the extracted game.";
-        r.explain = "Country-Box works with the extracted folders exefs and romfs. It never unpacks or decrypts game files.";
-        r.hint = "Extract your own copy of the game so that one folder holds exefs and romfs, then choose that folder.";
+        r.headline = name + " could not be read from these packages.";
+        r.explain = r.details.empty() ? "They hold another game." : r.details.front();
+        r.hint = "Choose the NSP or XCI of your own copy; its update can lie in the same folder.";
+        break;
+    case VerifyResult::PackageGone:
+        r.headline = fs::path(r.missing_file).filename().string() + " can't be found.";
+        r.explain = "The game is read from your own file, which was in " + fs::path(r.missing_file).parent_path().string() + ".";
+        r.hint = "Connect its drive, or choose where the file is now.";
         break;
     case VerifyResult::NotExtracted:
         r.headline = "This folder doesn't contain an extracted game.";
-        r.explain = "An extracted copy is one folder with two folders inside it: exefs and romfs.";
-        r.hint = "Choose the folder that holds both exefs and romfs.";
+        r.explain = "A copy is your own NSP or XCI, or one folder with two folders inside it: exefs and romfs.";
+        r.hint = "Choose the NSP or XCI, or the folder that holds both exefs and romfs.";
         break;
     case VerifyResult::OtherGame:
         r.headline = "This is " + (other ? other->name : r.other_game) + ", not " + name + ".";
@@ -295,6 +368,11 @@ static void words(const std::string &game, VerifyResult &r) {
         break;
     case VerifyResult::WrongVersion:
         r.headline = "This is a different version of " + name + ".";
+        if (!r.packages.empty()) {
+            r.explain = "Its program files don't match version " + versions + ", the ones Country-Box is made for.";
+            r.hint = "Put the update that makes it version " + versions + " in the same folder, or remove another update from there.";
+            break;
+        }
         if (several) {
             r.explain = "Its program files don't match version " + versions +
                         ", the versions Country-Box is made for. Usually that means another update was applied when the game was extracted.";
@@ -353,10 +431,10 @@ void VerifyJob::run() {
         phase.store(Finished);
     };
     phase.store(Listing);
-    if (!m || !find_root(path_, r)) return finish();
-    fs::path root(r.root);
-    r.title_id = npdm_title_id((root / "exefs").string());
-    if (r.title_id == m->title_id) m = pick_version(game_, root);   // the version, once the title id is the game's
+    std::unique_ptr<GameFiles> files = m ? open_copy(game_, path_, r) : nullptr;
+    if (!files) return finish();
+    r.title_id = npdm_title_id(*files);
+    if (r.title_id == m->title_id) m = pick_version(game_, *files);   // the version, once the title id is the game's
     r.matched = m;
     if (r.title_id != m->title_id) {
         for (auto &g : manifest_games()) {
@@ -372,10 +450,9 @@ void VerifyJob::run() {
     bool exefs_differs = false;
     for (auto &f : m->files) {
         listed.insert(f.path);
-        std::error_code ec;
-        uint64_t sz = fs::file_size(root / f.path, ec);
+        uint64_t sz = 0;
         bool exe = f.path.rfind("exefs/", 0) == 0;
-        if (ec) {
+        if (!files->size(f.path, sz)) {
             if (exe) exefs_differs = true;
             r.missing++;
             add_detail(r, f.path, r.missing);
@@ -385,15 +462,14 @@ void VerifyJob::run() {
             add_detail(r, f.path + " (size differs)", r.damaged);
         } else todo.push_back(&f);
     }
-    std::error_code ec;
-    for (auto it = fs::recursive_directory_iterator(root / "romfs", ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec))
-        if (it->is_regular_file(ec) && !listed.count(fs::relative(it->path(), root, ec).string())) r.extra++;
+    for (auto &[path, size] : files->list("romfs"))
+        if (!listed.count(path)) r.extra++;
     // The program files decide the version: hash them before anything else.
     std::vector<const ManifestFile *> exefs, romfs;
     for (auto *f : todo) (f->path.rfind("exefs/", 0) == 0 ? exefs : romfs).push_back(f);
     for (auto *f : exefs) {
         char hex[65];
-        if (sha256_file((root / f->path).c_str(), hex, nullptr, &cancel_flag_)) {
+        if (files->hash(f->path, hex, nullptr, &cancel_flag_)) {
             r.kind = cancel_flag_ ? VerifyResult::Cancelled : VerifyResult::ReadError;
             return finish();
         }
@@ -431,7 +507,7 @@ void VerifyJob::run() {
                 if (cancel_flag_) return;
                 const ManifestFile *f = romfs[k];
                 char hex[65];
-                int rc = sha256_file((root / f->path).c_str(), hex, &done_bytes, &cancel_flag_);
+                int rc = files->hash(f->path, hex, &done_bytes, &cancel_flag_);
                 std::lock_guard<std::mutex> g(lock);
                 if (rc && !cancel_flag_) read_errors++, add_detail(r, f->path + " (can't be read)", read_errors + r.damaged);
                 else if (!rc && !f->matches(hex)) r.damaged++, add_detail(r, f->path, read_errors + r.damaged);
@@ -453,7 +529,7 @@ VerifyResult verify_copy(const std::string &game, const std::string &path, bool 
 }
 
 static const char *kind_name(VerifyResult::Kind k) {
-    static const char *n[] = {"ok", "not_found", "packed", "not_extracted", "other_game", "unknown_game",
+    static const char *n[] = {"ok", "not_found", "packed", "package_gone", "not_extracted", "other_game", "unknown_game",
                               "wrong_version", "missing_files", "damaged_files", "read_error", "cancelled"};
     return n[k];
 }

@@ -14,9 +14,9 @@ read its JSON output, and stop to ask the user only where a step says so.
 
 **Rules — never break them**
 
-- Country-Box ships no game. The user must already have **their own extracted copy**: a folder with `exefs/` and
-  `romfs/` inside. Never download a game, never search for one, never ask for or handle keys, never decrypt or
-  extract anything. If the user has no extracted copy, stop and tell them that is required.
+- Country-Box ships no game. The user must already have **their own copy**: a folder with `exefs/` and `romfs/`
+  inside, or an `.nsp` or `.xci` (the launcher reads it in place and finds the user's own `prod.keys`). Never download a
+  game or keys, never search for them, never open, print or copy a key file. If the user has no copy, stop and tell them that is required.
 - Do not use `sudo` without telling the user first and getting a yes. Do not touch files outside the launcher's
   home (`~/.local/share/country-box`, or the folder passed with `--home`) and the folder the user downloaded.
 - Report what failed in plain words, with the launcher's `headline`, `hint` and `log` fields.
