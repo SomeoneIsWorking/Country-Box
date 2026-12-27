@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (SomeoneIsWorking's fork)
+
+- **A stand-in for the H.264 codec is no longer taken for the real one** — Fedora and systems built on it can carry
+  `noopenh264`, a `libopenh264.so.8` that decodes nothing: Returns HD started and then closed at its first video. The
+  game now tries the codec before it starts, and says what is missing.
+
 ## 1.0.12.1 — 2026-12-25 (SomeoneIsWorking's fork)
 
 - **The games are read from your own NSP or XCI** — **Add your copy** takes the package itself, or its folder with the

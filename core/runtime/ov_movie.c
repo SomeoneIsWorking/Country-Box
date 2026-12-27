@@ -165,6 +165,39 @@ static int flush_idle_on(void) {
 static long (*p_create)(ISVCDecoder **);
 static void (*p_destroy)(ISVCDecoder *);
 
+// An initialised decoder of the library in use, or NULL.
+static ISVCDecoder *h264_new(void) {
+    ISVCDecoder *dec = NULL;
+    if (p_create(&dec) || !dec) return NULL;
+    SDecodingParam param;
+    memset(&param, 0, sizeof param);
+    param.uiTargetDqLayer = 255;
+    param.eEcActiveIdc = ERROR_CON_SLICE_COPY;
+    param.sVideoProperty.eVideoBsType = VIDEO_BITSTREAM_DEFAULT;
+    if ((*dec)->Initialize(dec, &param)) {
+        p_destroy(dec);
+        return NULL;
+    }
+    return dec;
+}
+
+// Opens the library at path and takes it if its decoder initialises: a distribution's stand-in (Fedora's noopenh264)
+// has the same soname and entry points and decodes nothing.
+static int h264_take(const char *path) {
+    void *h = plat_lib_open(path);
+    if (!h) return 0;
+    p_create = (long (*)(ISVCDecoder **))(void (*)(void))plat_lib_sym(h, "WelsCreateDecoder");
+    p_destroy = (void (*)(ISVCDecoder *))(void (*)(void))plat_lib_sym(h, "WelsDestroyDecoder");
+    ISVCDecoder *dec = p_create && p_destroy ? h264_new() : NULL;
+    if (!dec) {
+        rt_log("movie: %s has no working H.264 decoder; not used", path);
+        return 0;
+    }
+    (*dec)->Uninitialize(dec);
+    p_destroy(dec);
+    return 1;
+}
+
 // 1 when openh264 is loaded (once, at the first H.264 decoder); "OpenH264 Video Codec provided by Cisco Systems, Inc."
 // goes to the log, as Cisco's binary licence asks of software that uses it.
 static int h264_lib(void) {
@@ -172,8 +205,7 @@ static int h264_lib(void) {
     if (state >= 0) return state;
     state = 0;
     char path[PATH_MAX + 64];
-    void *h = NULL;
-    const char *where = "";
+    const char *where = NULL;
     if (plat_exe_path(path, PATH_MAX)) {   // a copy next to the executable first (the AppImage's own)
         char *slash = strrchr(path, '/');
 #ifdef _WIN32
@@ -181,23 +213,17 @@ static int h264_lib(void) {
 #endif
         if (slash) {
             snprintf(slash + 1, 64, "%s", OPENH264_LIB);
-            if (plat_file_exists(path) && (h = plat_lib_open(path))) where = "next to the executable";
+            if (plat_file_exists(path) && h264_take(path)) where = "next to the executable";
         }
     }
     static const char *const names[] = {OPENH264_LIB, "libopenh264.so"};
-    for (size_t i = 0; i < sizeof names / sizeof *names && !h; i++)
-        if ((h = plat_lib_open(names[i]))) snprintf(path, sizeof path, "%s", names[i]), where = "the system";
-    if (!h) {
-        rt_log("movie: openh264 (%s) not found next to the executable or in the system", OPENH264_LIB);
+    for (size_t i = 0; i < sizeof names / sizeof *names && !where; i++)
+        if (h264_take(names[i])) snprintf(path, sizeof path, "%s", names[i]), where = "the system";
+    if (!where) {
+        rt_log("movie: no working openh264 (%s) next to the executable or in the system", OPENH264_LIB);
         return 0;
     }
     rt_log("movie: openh264 from %s (%s); OpenH264 Video Codec provided by Cisco Systems, Inc.", path, where);
-    p_create = (long (*)(ISVCDecoder **))(void (*)(void))plat_lib_sym(h, "WelsCreateDecoder");
-    p_destroy = (void (*)(ISVCDecoder *))(void (*)(void))plat_lib_sym(h, "WelsDestroyDecoder");
-    if (!p_create || !p_destroy) {
-        rt_log("movie: openh264 lacks WelsCreateDecoder/WelsDestroyDecoder");
-        return 0;
-    }
     return state = 1;
 }
 
@@ -401,17 +427,7 @@ static void to_rgba(const uint8_t *y, const uint8_t *u, const uint8_t *v, int ys
 }
 
 static int h264_open(Movie *m) {
-    if (p_create(&m->dec) || !m->dec) return 0;
-    SDecodingParam param;
-    memset(&param, 0, sizeof param);
-    param.uiTargetDqLayer = 255;
-    param.eEcActiveIdc = ERROR_CON_SLICE_COPY;
-    param.sVideoProperty.eVideoBsType = VIDEO_BITSTREAM_DEFAULT;
-    if ((*m->dec)->Initialize(m->dec, &param)) {
-        p_destroy(m->dec);
-        m->dec = NULL;
-        return 0;
-    }
+    if (!(m->dec = h264_new())) return 0;
     // One decoding thread: openh264's thread pool faulted inside the game's Configure call (a write to a low address).
     m->h264_live = 1;
     if (m->csd_len) {   // the parameter sets first; they produce no picture

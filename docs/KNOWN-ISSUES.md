@@ -18,6 +18,9 @@
   rewrites in each shader's control data at every boot; a fix is in progress.
 - **Tropical Freeze video cinematics at 16:10** are stretched 11 % taller (the in-engine scenes and the HUD are fine).
   Use the 16:9 picture (`video.aspect=fit`) if it bothers you.
+- **Fedora Atomic systems come without a working H.264 codec** (`noopenh264`), and on Linux Prepare does not download
+  one. Install the real `openh264`, or put Cisco's `libopenh264.so.8` (2.6.0) beside the game program in
+  `Country-Box-data/games/<game>/`.
 - **CPU requirement**: the build targets x86-64-v3 (AVX2, FMA, BMI2): Intel Haswell (2013) or newer, AMD Zen or newer,
   Steam Deck. Older CPUs, and ARM, are not supported.
 - **The first build is long**: about 9 minutes for Returns HD on an 8-core PC (see INSTALL). A Steam Deck has no
