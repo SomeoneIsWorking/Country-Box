@@ -48,4 +48,4 @@ game's Options screen, which opens pages cloned from the game's own.
 - [x] Tropical Freeze: every option reachable, on by default
 - [x] Every option at once: plan 0006
 - [ ] Button pictures: the games' own Switch pictures are shown; the `port-assets` ones are not used yet
-- [ ] Released, both installs updated
+- [x] Released as 1.0.12.2 on 2026-12-30, installed on the PC and the Ally
