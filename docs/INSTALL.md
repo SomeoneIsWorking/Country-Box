@@ -34,7 +34,7 @@ Once a game is prepared, the AppImage can start it without opening the launcher:
 ./Country-Box-*.AppImage --freeze     # Donkey Kong Country: Tropical Freeze
 ```
 
-(`--play returns` and `--play freeze` do the same.) **In Steam:** *Add a Non-Steam Game* → pick the AppImage, then in
+(`--play returns`, `--title returns` and the same with `freeze` do the same.) **In Steam:** *Add a Non-Steam Game* → pick the AppImage, then in
 its *Properties* → *Launch Options* write `--returns` or `--freeze`. Add it twice to have one entry per game. If the
 game can't start yet (not prepared, or the copy's drive isn't connected), a window says why; when the game's
 file is gone, the launcher opens and asks where it is.

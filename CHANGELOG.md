@@ -2,6 +2,7 @@
 
 ## Unreleased (SomeoneIsWorking's fork)
 
+- **`--title returns` and `--title freeze`** start a game directly, the same as `--returns` and `--freeze`.
 - **A stand-in for the H.264 codec is no longer taken for the real one** — Fedora and systems built on it can carry
   `noopenh264`, a `libopenh264.so.8` that decodes nothing: Returns HD started and then closed at its first video. The
   game now tries the codec before it starts, and says what is missing.

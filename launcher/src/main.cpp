@@ -76,6 +76,7 @@ static void usage(FILE *to = stderr) {
             "                           only when no game is ready to play\n"
             "  --play GAME              that game; says why in a window when it can't start yet\n"
             "  --returns, --freeze      the same as --play returns / --play freeze\n"
+            "  --title GAME             the same as --play GAME (what openSU starts a game with)\n"
             "\n"
             "Window (the launcher's, or the game's for this run with --skip / --play):\n"
             "  --fullscreen             full screen\n"
@@ -454,6 +455,8 @@ int main(int argc, char **argv) {
             action = a;
         else if (a == "--returns" || a == "--freeze")   // the short launch options: --play returns / --play freeze
             action = "--play", args.insert(args.begin(), a.substr(2));
+        else if (a == "--title")   // openSU's way to name one of several games; wins over a shortcut's own --returns
+            action = "--play", args.insert(args.begin(), next());
         else if (a == "--help" || a == "-h") return usage(stdout), 0;
         else if (a == "--version") return printf("%s\n", launcher_version().c_str()), 0;
         else if (a[0] == '-') return fprintf(stderr, "launcher: unknown option %s\n", a.c_str()), usage(), 2;
