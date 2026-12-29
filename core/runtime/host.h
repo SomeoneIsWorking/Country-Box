@@ -335,6 +335,7 @@ int dktf_tools_frame(uint64_t frame);                       // Country-Box: ov_d
 void dktf_tools_init(void);                                 // Country-Box: ov_dktf.c (CB_TF_TRACE), after ldr_load
 void dktf_aspect_init(uint64_t main_base);                 // Country-Box: dktf_aspect.c (MP4_ASPECT=native, TF)
 void dkcr_options_init(uint64_t main_base);                // Country-Box: dkcr_options.c (CB_NATIVE_OPTIONS)
+void dkcr_options_poll(Cpu *c);                            // Country-Box: dkcr_options.c, the game's main thread each frame
 void dktf_options_init(uint64_t main_base);                // Country-Box: dktf_options.c (CB_NATIVE_OPTIONS, TF)
 void dkcr_options_frame(uint64_t frame);                   // Country-Box: dkcr_options.c, every present
 int dkcr_tools_frame(uint64_t frame);                      // Country-Box: every present; 1 ends the run (warped level done)

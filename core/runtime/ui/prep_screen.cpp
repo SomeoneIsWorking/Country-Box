@@ -83,8 +83,8 @@ extern "C" void prep_screen_layout(uint32_t w, uint32_t h, float scale) {
                                 IM_COL32(5, 9, 7, 255), IM_COL32(5, 9, 7, 255));
 
     // what the step is
-    static const char *const steps[] = {"Getting ready", "Finding shaders in your game files", "Translating shaders",
-                                        "Building pipelines", "Optimizing for your GPU", "Done"};
+    static const char *const steps[] = {"Getting ready", "Finding shaders in the game files", "Translating shaders",
+                                        "Building pipelines", "Optimizing for the GPU", "Done"};
     int ph = p.phase < 0 ? 0 : p.phase >= PREP_PHASES ? PREP_PHASE_DONE : p.phase;
     int step = ph == PREP_PHASE_START ? 0 : ph == PREP_PHASE_DONE ? 4 : ph;   // 1..4 of 4
     double frac_phase = p.total > 0 ? (double)p.done / (double)p.total : 0;

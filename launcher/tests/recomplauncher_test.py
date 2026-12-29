@@ -114,7 +114,7 @@ def main():
         check(rc == 0 and st.get('home') == str(data), f'1.0.9 data: the library is {{data}} ({err.strip()[-120:] or "ok"})')
         check(all(slot(data, g).read_bytes() == SAVE[g] and (data / 'games' / g / 'mp4.ini').read_text() == INI[g]
                   for g in SAVE), '1.0.9 data: both games\' saves and settings are in {data}, byte for byte')
-        check(err.count('your saves came over') == 2 and 'dkctf: profile, mp4.ini' in err and 'dkcrhd: profile, mp4.ini' in err,
+        check(err.count('the saves came over') == 2 and 'dkctf: profile, mp4.ini' in err and 'dkcrhd: profile, mp4.ini' in err,
               '1.0.9 data: one line per game says what came over')
         check(snapshot(old) == before, '1.0.9 data: the old folder is left exactly as it was')
         check(not (data / 'games' / 'dkctf' / 'country-box').exists() and not (data / 'library.ini').exists()

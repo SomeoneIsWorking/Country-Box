@@ -293,7 +293,7 @@ void Ui::draw_header(ImVec2 mn, ImVec2 mx) {
     float tx = x0 + bh * 0.8f + gap, ty = cy - ts.y * 0.62f;
     text_at(lf, V(tx + 4 * s_, ty + 5 * s_), IM_COL32(60, 34, 12, 255), title);
     text_at(lf, V(tx, ty), art::kBanana, title);
-    std::string sub = "Native ports from your own copy";
+    std::string sub = "Native ports, built from a copy of the game";
     text_at(fonts.small, V(tx + 4 * s_, ty + ts.y - 4 * s_), alpha(art::kCream, 0.85f), sub);
 }
 
@@ -425,12 +425,12 @@ void Ui::draw_card(Game &g, ImVec2 mn, ImVec2 mx, bool) {
     bool running = g.pid > 0;
     switch (g.state) {
     case GameState::NotInstalled:
-        if (button(id.c_str(), "Add your copy", V(mn.x + pad, by), V(bw, bh), art::kBanana, !lib_.any_running(), fonts.big))
+        if (button(id.c_str(), "Add a copy", V(mn.x + pad, by), V(bw, bh), art::kBanana, !lib_.any_running(), fonts.big))
             open_browse(g.id, "");
         break;
     case GameState::CopyMissing:
     case GameState::NeedsCheck:
-        if (button(id.c_str(), "Check your copy", V(mn.x + pad, by), V(bw, bh), art::kBanana, !lib_.any_running(), fonts.big))
+        if (button(id.c_str(), "Check the copy", V(mn.x + pad, by), V(bw, bh), art::kBanana, !lib_.any_running(), fonts.big))
             start_check(g.id, g.copy);
         break;
     case GameState::NeedsBuild:
@@ -502,7 +502,7 @@ void Ui::open_browse(const std::string &game, const std::string &dir) {
     for (auto it = fs::directory_iterator("/mnt", ec); !ec && it != fs::directory_iterator(); it.increment(ec))
         if (it->is_directory(ec) && !fs::is_empty(it->path(), ec)) places_.push_back({"Drive: " + it->path().filename().string(), it->path().string()});
     for (auto &g : lib_.games())
-        if (!g.copy.empty()) places_.push_back({"Next to your other copy", Library::copy_place(g)});
+        if (!g.copy.empty()) places_.push_back({"Next to the other copy", Library::copy_place(g)});
     std::string start = dir;
     if (start.empty() || !fs::is_directory(start, ec)) start = home ? home : "/";
     list_dir(start);
@@ -548,20 +548,20 @@ void Ui::draw_browse(ImVec2 mn, ImVec2 mx) {
     panel(mn, mx, s_);
     float pad = 28 * s_, x = mn.x + pad, y = mn.y + 22 * s_;
     if (browse_library_) {
-        shadow_text(fonts.title, V(x, y), art::kBanana, migrate_pick_ ? "Where should Country-Box live?" : "Move your library", 2 * s_);
+        shadow_text(fonts.title, V(x, y), art::kBanana, migrate_pick_ ? "Where should Country-Box live?" : "Move the library", 2 * s_);
         y += fonts.title->FontSize + 2 * s_;
         text_at(fonts.body, V(x, y), art::kCream,
-                "Choose where your games, builds and saves go. A folder with files gets a Country-Box folder inside.", mx.x - x - pad);
+                "Choose the folder for games, builds and saves. A folder with files gets a Country-Box folder inside.", mx.x - x - pad);
     } else if (browse_import_) {
         shadow_text(fonts.title, V(x, y), art::kBanana, "Import a build", 2 * s_);
         y += fonts.title->FontSize + 2 * s_;
         text_at(fonts.body, V(x, y), art::kCream,
-                std::string("of ") + (m ? m->name : flow_game_) + ", made on another of your computers. Choose its folder.",
+                std::string("of ") + (m ? m->name : flow_game_) + ", made on another computer. Choose its folder.",
                 mx.x - x - pad);
     } else {
-        shadow_text(fonts.title, V(x, y), art::kBanana, "Add your copy", 2 * s_);
+        shadow_text(fonts.title, V(x, y), art::kBanana, "Add a copy", 2 * s_);
         y += fonts.title->FontSize + 2 * s_;
-        text_at(fonts.body, V(x, y), art::kCream, std::string("of ") + (m ? m->name : flow_game_) + ". Choose your NSP or XCI, or the folder that holds exefs and romfs.",
+        text_at(fonts.body, V(x, y), art::kCream, std::string("of ") + (m ? m->name : flow_game_) + ". Choose an NSP or XCI, or the folder that holds exefs and romfs.",
                 mx.x - x - pad);
     }
     y += fonts.body->FontSize + 18 * s_;
@@ -837,8 +837,8 @@ void Ui::migration_choice(const std::string &what) {
     if (what == "keep") {
         std::string err;
         if (keep_library_here(migration_, err))
-            toast("Your library stays in " + migration_.from + ". You can move it any time: About, Move library.", art::kGood);
-        else toast("Your library stays where it is, but that choice could not be saved: " + err, art::kBad);
+            toast("The library stays in " + migration_.from + ". Move it any time: About, Move library.", art::kGood);
+        else toast("The library stays where it is, but that choice could not be saved: " + err, art::kBad);
     }
     // keep or later: the old place stays this run's base (main set it)
     migration_ = Migration();
@@ -877,14 +877,14 @@ void Ui::draw_choose(ImVec2 mn, ImVec2 mx) {
     float cx = (mn.x + mx.x) * 0.5f, pad = 40 * s_, y = mn.y + 34 * s_, wrap = mx.x - mn.x - 2 * pad;
     text_center(fonts.title, cx, y, art::kBanana, "New: Country-Box in one folder");
     y += fonts.title->FontSize + 16 * s_;
-    std::string intro = "This version can keep everything (your games, builds, saves and settings) together in one folder you choose, "
+    std::string intro = "This version can keep everything (games, builds, saves and settings) together in one chosen folder, "
                         "so it is tidier and easy to back up or remove. Right now it is in " + migration_.from + ".";
     text_center(fonts.body, cx, y, art::kCream, intro, wrap);
     y += text_size(fonts.body, intro, wrap).y + 18 * s_;
-    std::string safe = "Your saves are safe: before anything moves, a copy of them goes to your Desktop, and they move with your games too.";
+    std::string safe = "The saves are safe: before anything moves, a copy of them goes to the Desktop, and they move with the games too.";
     text_center(fonts.small, cx, y, art::kGood, safe, wrap);
     y += text_size(fonts.small, safe, wrap).y + 14 * s_;
-    std::string keep = "If you keep it where it is, nothing changes and this is not asked again.";
+    std::string keep = "If it stays where it is, nothing changes and this is not asked again.";
     text_center(fonts.small, cx, y, art::kMuted, keep, wrap);
     float bh = 66 * s_, gap = 20 * s_, bw = std::min(340 * s_, (wrap - 2 * gap) / 3), by = mx.y - 40 * s_ - bh - 70 * s_;
     float bx = cx - (3 * bw + 2 * gap) * 0.5f;
@@ -912,8 +912,8 @@ void Ui::draw_moving(ImVec2 mn, ImVec2 mx) {
     bool done = m.finished.load();
     bool mig = migration_.needed;
     text_center(fonts.title, cx, y, art::kBanana,
-                done ? (m.ok ? "Your library moved" : "The library stayed where it was")
-                     : "Moving your library");
+                done ? (m.ok ? "The library moved" : "The library stayed where it was")
+                     : "Moving the library");
     if (mig && !done) {   // why it moves at all: the player's answer on the first start of 1.0.7
         y += fonts.title->FontSize + 12 * s_;
         text_center(fonts.small, cx, y, art::kMuted, "From " + migration_.from + (m.to.empty() ? std::string() : " to " + m.to) + ".", wrap);
@@ -934,7 +934,7 @@ void Ui::draw_moving(ImVec2 mn, ImVec2 mx) {
         }
         y += fonts.body->FontSize + 16 * s_;
         text_center(fonts.small, cx, y, art::kMuted,
-                    "Keep the launcher open. Your saves are copied to your Desktop first; if anything goes wrong, your library stays "
+                    "Keep the launcher open. The saves are copied to the Desktop first; if anything goes wrong, the library stays "
                     "where it was.", wrap);
         return;
     }
@@ -946,7 +946,7 @@ void Ui::draw_moving(ImVec2 mn, ImVec2 mx) {
                         : "Builds, saves and logs are there now, and the launcher will keep using that folder.", wrap);
         if (!m.backup.empty()) {
             y += fonts.small->FontSize * 2 + 22 * s_;
-            text_center(fonts.body, cx, y, art::kGood, "Don't worry about your saves: they are in your games, and a copy is on your Desktop:", wrap);
+            text_center(fonts.body, cx, y, art::kGood, "Don't worry about the saves: they are with the games, and a copy is on the Desktop:", wrap);
             y += fonts.body->FontSize * 2 + 14 * s_;
             text_center(fonts.small, cx, y, art::kCream, m.backup, wrap);
         }
@@ -962,7 +962,7 @@ void Ui::draw_moving(ImVec2 mn, ImVec2 mx) {
             contain_temp_files(default_launcher_home());
             lib_.relocate(launcher_home(""));
         } else if (m.ok) lib_.relocate(m.to);
-        else if (mig) notice_ = "Your library stays in " + migration_.from + ": " + m.headline;
+        else if (mig) notice_ = "The library stays in " + migration_.from + ": " + m.headline;
         migration_ = Migration();
         move_.reset();
         finish_flow();
@@ -985,7 +985,7 @@ void Ui::draw_checking(ImVec2 mn, ImVec2 mx) {
     const Manifest *m = manifest_get(job_->game());
     ImDrawList *dl = ImGui::GetWindowDrawList();
     float cx = (mn.x + mx.x) * 0.5f, y = mn.y + 40 * s_;
-    text_center(fonts.title, cx, y, art::kBanana, "Checking your copy");
+    text_center(fonts.title, cx, y, art::kBanana, "Checking the copy");
     y += fonts.title->FontSize + 10 * s_;
     text_center(fonts.body, cx, y, art::kCream, m ? m->name : job_->game());   // the version is known once checked
     y += fonts.body->FontSize + 6 * s_;
@@ -1057,7 +1057,7 @@ void Ui::draw_prepare(ImVec2 mn, ImVec2 mx) {
     };
     Row rows[] = {
         {"Checking the tools and the space", PrepareJob::Preflight},
-        {"Turning your copy's code into C", PrepareJob::Lift},
+        {"Turning the game's code into C", PrepareJob::Lift},
         {"Compiling and linking", PrepareJob::Compile},
         {"Preparing the shaders", PrepareJob::Shaders},
     };
@@ -1265,7 +1265,7 @@ void Ui::draw_import(ImVec2 mn, ImVec2 mx) {
         y += 70 * s_;
         text_center(fonts.body, cx, y, art::kCream, "Copying the build into this computer…");
         y += fonts.body->FontSize + 16 * s_;
-        text_center(fonts.small, cx, y, art::kMuted, "Your saves and settings here are not touched.");
+        text_center(fonts.small, cx, y, art::kMuted, "The saves and settings here are not touched.");
         return;
     }
     const ImportOutcome &r = import_out_;
@@ -1276,7 +1276,7 @@ void Ui::draw_import(ImVec2 mn, ImVec2 mx) {
     if (ok) {
         text_center(fonts.body, cx, y, art::kCream, r.build);
         y += fonts.body->FontSize + 10 * s_;
-        text_center(fonts.small, cx, y, art::kMuted, "Checked against your copy of the game. Saves and settings stayed as they were.");
+        text_center(fonts.small, cx, y, art::kMuted, "Checked against the copy of the game. Saves and settings stayed as they were.");
     } else {
         if (!r.explain.empty()) text_center(fonts.small, cx, y, art::kMuted, r.explain, mx.x - mn.x - 120 * s_), y += fonts.small->FontSize + 10 * s_;
         if (!r.hint.empty()) text_center(fonts.small, cx, y, art::kBanana, r.hint, mx.x - mn.x - 120 * s_);
@@ -1319,7 +1319,7 @@ void Ui::draw_result(ImVec2 mn, ImVec2 mx) {
             "Version " + (m ? m->version : std::string("?")) +
                 (m && m->version != "1.0.0" ? ": the base game with its update applied" : ": the base game, no update applied"),
             t,
-            "Nothing was changed: Country-Box only reads your copy",
+            "Nothing was changed: Country-Box only reads the copy",
         };
         y += 6 * s_;
         for (auto &l : lines) {
@@ -1399,7 +1399,7 @@ void Ui::start_update() {
     if (!update_info_.available || update_ || under_recomplauncher()) return;
 #ifdef _WIN32
     SDL_OpenURL("https://github.com/SomeoneIsWorking/Country-Box/releases/latest");
-    toast("Extract the new ZIP over your Country-Box folder.", art::kGood);
+    toast("Extract the new ZIP over the Country-Box folder.", art::kGood);
     if (flow_ == Flow::UpdateAsk) finish_flow();
     return;
 #endif
@@ -1439,7 +1439,7 @@ void Ui::restart_launcher() {
 }
 
 #ifdef _WIN32
-static const char *kUpdateLabel = "Download page", *kUpdateNote = "Download the Windows ZIP and extract it over your Country-Box folder.";
+static const char *kUpdateLabel = "Download page", *kUpdateNote = "Download the Windows ZIP and extract it over the Country-Box folder.";
 static const char *kPlatform = "natively on Windows, ";
 #else
 static const char *kUpdateLabel = "Update now", *kUpdateNote = "Saves and settings are never touched. Each game gets a quick Prepare after updating.";
@@ -1485,7 +1485,7 @@ void Ui::draw_updating(ImVec2 mn, ImVec2 mx) {
     y += fonts.title->FontSize + 24 * s_;
     const char *phase_text = "Downloading the new version…";
     int64_t done = update_ ? update_->done_bytes.load() : 0, total = update_ ? update_->total_bytes.load() : 0;
-    if (update_ && update_->phase.load() >= UpdateJob::Backup) phase_text = "Backing up your saves and installing…";
+    if (update_ && update_->phase.load() >= UpdateJob::Backup) phase_text = "Backing up the saves and installing…";
     else if (update_ && update_->phase.load() == UpdateJob::Verify) phase_text = "Verifying the download…";
     float frac = total > 0 && update_ && update_->phase.load() <= UpdateJob::Verify ? (float)done / (float)total : 1;
     float bw = std::min(760 * s_, mx.x - mn.x - 120 * s_), bh = 34 * s_, bx = cx - bw * 0.5f;
@@ -1498,7 +1498,7 @@ void Ui::draw_updating(ImVec2 mn, ImVec2 mx) {
     snprintf(l, sizeof l, "%s  ·  %s of %s", phase_text, human_bytes((double)done).c_str(), human_bytes((double)total).c_str());
     text_center(fonts.body, cx, y, art::kCream, l);
     y += fonts.body->FontSize + 12 * s_;
-    text_center(fonts.small, cx, y, art::kMuted, "Your games, saves and settings are never touched by an update.");
+    text_center(fonts.small, cx, y, art::kMuted, "Games, saves and settings are never touched by an update.");
     float bh2 = 62 * s_;
     if (update_ && update_->phase.load() <= UpdateJob::Verify &&
         button("##updstop", "Stop", V(cx - 120 * s_, mx.y - 40 * s_ - bh2), V(240 * s_, bh2), IM_COL32(90, 60, 34, 255), true, fonts.big))
@@ -1521,14 +1521,14 @@ void Ui::draw_update_result(ImVec2 mn, ImVec2 mx) {
             text_at(fonts.body, V(tx, y), alpha(art::kCream, 0.9f), r.cancelled ? "Nothing was changed." : r.err, wrap);
             y += text_size(fonts.body, r.cancelled ? "Nothing was changed." : r.err, wrap).y + 10 * s_;
         }
-        text_at(fonts.small, V(tx, y), art::kMuted, "You can try again from the About tab.");
+        text_at(fonts.small, V(tx, y), art::kMuted, "Try again from the About tab.");
     } else {
         std::vector<std::string> lines;
         lines.push_back("The previous version (" + r.from + ") stays in app/ for a rollback.");
         lines.push_back(r.saved.empty() ? "No saves found to back up (nothing had been played yet)."
                                         : "Saves backed up to " + r.backup + ": " + r.saved[0] +
                                               (r.saved.size() > 1 ? " and " + std::to_string(r.saved.size() - 1) + " more" : ""));
-        lines.push_back("Your games, copies and settings were not touched.");
+        lines.push_back("Games, copies and settings were not touched.");
         for (auto &t : lines) {
             art::icon_check(dl, V(tx + 16 * s_, y + fonts.body->FontSize * 0.5f), 13 * s_, art::kGood);
             text_at(fonts.body, V(tx + 44 * s_, y), art::kCream, t, wrap - 44 * s_);
@@ -1881,9 +1881,9 @@ void Ui::draw_about(ImVec2 mn, ImVec2 mx) {
     };
     para(fonts.body, art::kCream,
          "Plays Donkey Kong Country Returns HD and Donkey Kong Country: Tropical Freeze " + std::string(kPlatform) +
-         "built on your computer from your own copy of the game.");
+         "built on this computer from a copy of the game.");
     para(fonts.small, alpha(art::kCream, 0.85f),
-         "Country-Box contains no game files and never downloads, unpacks or decrypts any. Your saves and settings stay with your game "
+         "Country-Box contains no game files and never downloads, unpacks or decrypts any. Saves and settings stay with the game "
          "and are never touched by an update.");
     text_at(fonts.big, V(x, y), art::kBanana, "Updates");
     y += fonts.big->FontSize + 6 * s_;

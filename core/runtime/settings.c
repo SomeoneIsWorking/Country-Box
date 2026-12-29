@@ -4,7 +4,7 @@
 // What each row does in each game was checked on Returns HD 1.0.0 (docs/LAUNCHER.md, "Modelo de ajustes"). Rows of
 // the inherited Metroid Prime 4 menu that do nothing in these games (its frame-rate patches, its 4K patch, the game
 // language: Returns HD has its own in its Options screen, mouse camera, gyro aiming) are not in the table; their cfg
-// keys stay for the Advanced tab and the environment.
+// keys stay for mp4.ini and the environment, as do the ones a PC game does not offer (vibration curve, refresh).
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include "cfg.h"
+#include "host.h"
 #include "platform/platform.h"
 #include "settings.h"
 
@@ -40,9 +41,6 @@ static const SettingOption o_window_size[] = {
 static const SettingOption o_render_res[] = {
     OPT("1920x1080", "docked", UI_SET_RES_1080), OPT("1280x720", "handheld", UI_SET_RES_720),
 };
-static const SettingOption o_render_scale[] = {
-    LIT("100", "game", "100 %"),
-};
 static const SettingOption o_upscaler[] = {
     OPT("fsr", "fsr", UI_MENU_UPSCALER_FSR), OPT("bilinear", "bilinear", UI_MENU_UPSCALER_BILINEAR),
 };
@@ -61,17 +59,12 @@ static const SettingOption o_vsync[] = {
     OPT("mailbox", "mailbox", UI_SET_VSYNC_MAILBOX), OPT("fifo", "fifo", UI_SET_VSYNC_FIFO),
     OPT("immediate", "immediate", UI_SET_VSYNC_OFF),
 };
-// VARIABLE / 60 / 90: 90 is the Steam Deck OLED panel's rate; both wait for the real-time step
-static const SettingOption o_refresh[] = {
-    OPT("60", "60", UI_SET_REFRESH_60), OPT_NA("90", "90", UI_SET_REFRESH_90, UI_SET_NA_FIXED_STEP),
-    OPT_NA("variable", "variable", UI_SET_REFRESH_VARIABLE, UI_SET_NA_FIXED_STEP),
-};
 static const SettingOption o_perf[] = {
     OPT("off", "off", UI_MENU_PERF_OFF), OPT("fps", "fps", UI_MENU_PERF_FPS), OPT("full", "full", UI_MENU_PERF_FULL),
 };
 static const SettingOption o_pad_layout[] = {
     OPT("auto", "auto", UI_MENU_PAD_LAYOUT_AUTO), OPT("nintendo", "nintendo", UI_MENU_PAD_LAYOUT_NINTENDO),
-    OPT("xbox", "xbox", UI_MENU_PAD_LAYOUT_XBOX), OPT("xbox_prompts", "xbox_prompts", UI_MENU_PAD_LAYOUT_XBOX_PROMPTS),
+    OPT("xbox", "xbox", UI_MENU_PAD_LAYOUT_XBOX), OPT_NA("xbox_prompts", "xbox_prompts", UI_MENU_PAD_LAYOUT_XBOX_PROMPTS, UI_SET_NA_XBOX_PROMPTS),
 };
 static const SettingOption o_on_off[] = {OPT("off", "0", UI_MENU_OFF), OPT("on", "1", UI_MENU_ON)};
 static const SettingOption o_menu_lang[] = {
@@ -87,19 +80,16 @@ static SettingRow rows[] = {
     {"video.display_mode", "MP4_FULLSCREEN", "video", ALL, CHOICE(o_display_mode), "windowed", "borderless", "borderless", NA},
     {"video.window_size", "MP4_WINDOW_SIZE", "video", ALL, CHOICE(o_window_size), "1920x1080", "1280x800", "1280x800", NA},
     {"video.render_resolution", "MP4_OPERATION_MODE", "video", ALL, CHOICE(o_render_res), "1920x1080", "1280x720", "1280x720", NA},
-    {"video.render_scale", "MP4_RENDER_SCALE", "video", R, CHOICE(o_render_scale), "100", NULL, NULL, UI_SET_NA_RENDER_SCALE},
     {"video.upscaler", "MP4_UPSCALER", "video", ALL, CHOICE(o_upscaler), "fsr", NULL, NULL, NA},
     {"video.sharpness", "MP4_SHARPNESS", "video", ALL, RANGE(0, 100, 5, "%"), "80", NULL, NULL, NA},
     {"video.aspect", "MP4_ASPECT", "video", R, CHOICE(o_aspect_r), "fit", NULL, NULL, NA},
     {"video.aspect", "MP4_ASPECT", "video", TF, CHOICE(o_aspect), "fit", NULL, NULL, NA},
     {"video.anisotropy", "MP4_ANISOTROPY", "video", ALL, CHOICE(o_anisotropy), "game", NULL, NULL, NA},
     {"video.vsync", "MP4_VK_PRESENT", "video", ALL, CHOICE(o_vsync), "mailbox", NULL, NULL, NA},
-    {"video.refresh", "MP4_REFRESH", "video", ALL, CHOICE(o_refresh), "60", NULL, NULL, NA},
     {"video.perf_overlay", "MP4_PERF_OVERLAY", "video", ALL, CHOICE(o_perf), "off", NULL, NULL, NA},
     {"sound.volume", "MP4_VOLUME", "sound", ALL, RANGE(0, 100, 5, "%"), "100", NULL, NULL, NA},
     {"controls.pad_layout", "MP4_PAD_LAYOUT", "controls", ALL, CHOICE(o_pad_layout), "auto", NULL, NULL, NA},
     {"controls.rumble_strength", "MP4_RUMBLE_STRENGTH", "controls", ALL, RANGE(0, 300, 10, "%"), "130", NULL, NULL, NA},
-    {"controls.rumble_curve", "MP4_RUMBLE_CURVE", "controls", ALL, RANGE(0.2f, 1.5f, 0.05f, ""), "0.6", NULL, NULL, NA},
     {"controls.rumble_triggers", "MP4_RUMBLE_TRIGGERS", "controls", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"controls.stick_deadzone", "MP4_STICK_DEADZONE", "controls", ALL, RANGE(0, 50, 1, "%"), "8", NULL, NULL, NA},
     {"interface.menu_language", "MP4_MENU_LANG", "interface", ALL, CHOICE(o_menu_lang), "auto", NULL, NULL, NA},
@@ -108,40 +98,29 @@ static SettingRow rows[] = {
 // label and desc per row, in table order (kept apart so the table above stays one line per row)
 static const UiTextId row_text[][2] = {
     {UI_SET_DISPLAY_MODE, UI_SET_DISPLAY_MODE_DESC}, {UI_MENU_WINDOW_SIZE, UI_SET_WINDOW_SIZE_DESC},
-    {UI_SET_RENDER_RES, UI_SET_RENDER_RES_DESC}, {UI_MENU_RENDER_SCALE, UI_SET_RENDER_SCALE_DESC},
+    {UI_SET_RENDER_RES, UI_SET_RENDER_RES_DESC},
     {UI_MENU_UPSCALER, UI_SET_UPSCALER_DESC}, {UI_MENU_SHARPNESS, UI_SET_SHARPNESS_DESC},
     {UI_MENU_ASPECT, UI_MENU_ASPECT_DESC}, {UI_MENU_ASPECT, UI_MENU_ASPECT_DESC},
     {UI_MENU_ANISOTROPY, UI_MENU_ANISOTROPY_DESC},
-    {UI_SET_VSYNC, UI_SET_VSYNC_DESC}, {UI_SET_REFRESH, UI_SET_REFRESH_DESC},
+    {UI_SET_VSYNC, UI_SET_VSYNC_DESC},
     {UI_MENU_PERF_OVERLAY, UI_MENU_PERF_OVERLAY_DESC},
     {UI_MENU_VOLUME, UI_MENU_VOLUME_DESC},
     {UI_MENU_PAD_LAYOUT, UI_MENU_PAD_LAYOUT_DESC}, {UI_MENU_RUMBLE_STRENGTH, UI_MENU_RUMBLE_STRENGTH_DESC},
-    {UI_MENU_RUMBLE_CURVE, UI_MENU_RUMBLE_CURVE_DESC}, {UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC},
+    {UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC},
     {UI_MENU_STICK_DEADZONE, UI_MENU_STICK_DEADZONE_DESC},
     {UI_MENU_MENU_LANG, UI_MENU_MENU_LANG_DESC},
 };
 _Static_assert(sizeof row_text / sizeof *row_text == sizeof rows / sizeof *rows, "a row without its texts");
 
-// Short names, for places with little room (the rows in the game's own Options, dkcr_options.c: a label fits about 8
-// letters, a value about 5; the launcher may use them too): a row's label, and "key=value" for an option. English;
-// the game's font draws capitals.
+// Short names, for the planks of the game's own Options (dkcr_options.c: a label has room for 14 letters, a value for
+// 11): a row's label, and "key=value" for an option whose own text is longer. English; the game's font draws capitals.
 static const struct { const char *key, *text; } shorts[] = {
-    {"video.display_mode", "MODE"}, {"video.display_mode=windowed", "WIN"}, {"video.display_mode=borderless", "FULL"},
-    {"video.window_size", "WINDOW"}, {"video.render_resolution", "RENDER"}, {"video.render_resolution=1920x1080", "1080P"},
-    {"video.render_resolution=1280x720", "720P"}, {"video.render_scale", "3D SCALE"}, {"video.upscaler", "SCALING"},
-    {"video.upscaler=fsr", "FSR 1"}, {"video.upscaler=bilinear", "BASIC"}, {"video.sharpness", "SHARPEN"},
-    {"video.aspect", "SHAPE"}, {"video.aspect=fit", "BARS"}, {"video.aspect=stretch", "FILL"}, {"video.aspect=native", "16:10"},
-    {"video.anisotropy", "TEXTURES"}, {"video.anisotropy=game", "GAME"}, {"video.vsync", "VSYNC"},
-    {"video.vsync=mailbox", "FAST"}, {"video.vsync=fifo", "ON"}, {"video.vsync=immediate", "OFF"},
-    {"video.refresh", "REFRESH"}, {"video.refresh=60", "60 HZ"}, {"video.refresh=90", "90 HZ"},
-    {"video.refresh=variable", "VRR"}, {"video.perf_overlay", "OVERLAY"}, {"video.perf_overlay=off", "OFF"},
-    {"video.perf_overlay=fps", "FPS"}, {"video.perf_overlay=full", "FULL"}, {"sound.volume", "VOLUME"},
-    {"controls.pad_layout", "BUTTONS"}, {"controls.pad_layout=auto", "AUTO"}, {"controls.pad_layout=nintendo", "SWITCH"},
-    {"controls.pad_layout=xbox", "XBOX"}, {"controls.pad_layout=xbox_prompts", "XBOX+"},
-    {"controls.rumble_strength", "RUMBLE"}, {"controls.rumble_curve", "CURVE"},
-    {"controls.rumble_triggers", "TRIGGERS"}, {"controls.rumble_triggers=off", "OFF"}, {"controls.rumble_triggers=on", "ON"},
-    {"controls.stick_deadzone", "DEADZONE"}, {"interface.menu_language", "MENU"},
-    {"interface.menu_language=auto", "AUTO"}, {"interface.menu_language=en", "EN"}, {"interface.menu_language=ru", "RU"},
+    {"video.display_mode=borderless", "Fullscreen"},
+    {"video.sharpness", "Sharpness"},
+    {"video.anisotropy", "Anisotropic"},
+    {"video.perf_overlay", "FPS counter"},
+    {"controls.rumble_triggers", "Trigger rumble"},
+    {"interface.menu_language=ru", "Russian"},
 };
 
 static const char *short_of(const char *k) {
@@ -346,6 +325,72 @@ const char *settings_set(const SettingRow *r, const char *v) {
     return NULL;
 }
 
+// ---- the pages inside the games
+static const struct { const char *title, *keys[SETTINGS_PAGE_ROWS]; } pages[SETTINGS_PAGES] = {
+    {"DISPLAY", {"video.display_mode", "video.window_size", "video.vsync", "video.perf_overlay"}},
+    {"GRAPHICS", {"video.render_resolution", "video.upscaler", "video.sharpness", "video.aspect"}},
+    {"CONTROLS", {"controls.pad_layout", "controls.rumble_strength", "controls.rumble_triggers", "controls.stick_deadzone"}},
+    {"MORE", {"video.anisotropy", "sound.volume", "interface.menu_language"}},
+};
+
+const char *settings_page_title(int page) { return pages[page].title; }
+const SettingRow *settings_page_row(int page, int i) {
+    return pages[page].keys[i] ? settings_find(pages[page].keys[i]) : NULL;
+}
+
+// The public value one step from the one in effect into out; 0 when there is none.
+static int step_value(const SettingRow *r, int dir, char *out, size_t cap) {
+    if (r->unavailable != NA || cfg_from_env(r->cfg)) return 0;
+    if (r->kind == SETTING_RANGE) {
+        double now = cfg_double(r->cfg), to = now + dir * r->step;
+        to = to < r->lo ? r->lo : to > r->hi ? r->hi : to;
+        snprintf(out, cap, "%g", to);
+        return to - now > 1e-6 || now - to > 1e-6;
+    }
+    const SettingOption *cur = settings_current(r);
+    for (int j = cur ? (int)(cur - r->opts) + dir : 0; j >= 0 && j < r->n_opts; j += dir)
+        if (r->opts[j].unavailable == NA) {
+            snprintf(out, cap, "%s", r->opts[j].value);
+            return 1;
+        }
+    return 0;
+}
+
+int settings_can_step(const SettingRow *r, int dir) {
+    char v[64];
+    return step_value(r, dir, v, sizeof v);
+}
+
+int settings_step(const SettingRow *r, int dir) {
+    char v[64];
+    if (!step_value(r, dir, v, sizeof v) || settings_set(r, v)) return 0;
+    cfg_save();
+    rt_log("options: %s = %s", r->key, v);
+    return 1;
+}
+
+static size_t letters_of(const char *s) {
+    size_t n = 0;
+    for (; *s; s++) n += (*s & 0xC0) != 0x80;
+    return n;
+}
+
+void settings_plank_value(const SettingRow *r, size_t letters, char *out, size_t cap) {
+    const SettingOption *o = r->kind == SETTING_RANGE ? NULL : settings_current(r);
+    if (r->kind == SETTING_RANGE) snprintf(out, cap, "%g%s", cfg_double(r->cfg), r->unit);
+    else if (!o) snprintf(out, cap, "%s", cfg_value(r->cfg));
+    else {
+        const char *t = o->text == SETTING_LITERAL ? o->value : en(o->text), *s = settings_short_value(r, o);
+        snprintf(out, cap, "%s", s && letters_of(t) > letters ? s : t);
+    }
+}
+
+int settings_needs_restart(const SettingRow *r) {
+    const CfgMeta *m = cfg_meta(r->cfg);
+    // Tropical Freeze sizes its picture for 16:10 at start (dktf_aspect.c)
+    return (m && !m->live) || (r->games == TF && !strcmp(r->key, "video.aspect"));
+}
+
 // ---- the command line
 static void json_str(FILE *f, const char *s) {
     fputc('"', f);
@@ -364,7 +409,6 @@ static void json_text(FILE *f, const char *lang, UiTextId id) {
 }
 
 static void dump_row(FILE *f, const SettingRow *r, const char *lang) {
-    const CfgMeta *m = cfg_meta(r->cfg);
     char now[64];
     fputs("        {\"key\": ", f), json_str(f, r->key);
     fputs(", \"label\": ", f), json_text(f, lang, r->label);
@@ -373,7 +417,7 @@ static void dump_row(FILE *f, const SettingRow *r, const char *lang) {
     fprintf(f, ", \"type\": \"%s\"", r->kind == SETTING_RANGE ? "range" : "choice");
     fputs(", \"value\": ", f), json_str(f, settings_value(r, now, sizeof now));
     fputs(", \"default\": ", f), json_str(f, settings_default(r));
-    fprintf(f, ", \"restart\": %s", m && !m->live ? "true" : "false");
+    fprintf(f, ", \"restart\": %s", settings_needs_restart(r) ? "true" : "false");
     fputs(", \"set_by_env\": ", f), fputs(cfg_from_env(r->cfg) ? "true" : "false", f);
     fputs(", \"unavailable\": ", f), json_text(f, lang, r->unavailable);
     fputs(", \"cfg\": ", f), json_str(f, r->cfg + 4);
@@ -486,8 +530,7 @@ static int set_pairs(int n, char **pairs) {
         key[eq - pairs[i]] = 0;
         const SettingRow *r = settings_find(key);
         settings_set(r, eq + 1);
-        const CfgMeta *m = cfg_meta(r->cfg);
-        restart |= m && !m->live;
+        restart |= settings_needs_restart(r);
         char now[64];
         fputs(i ? ", {\"key\": " : "{\"key\": ", f), json_str(f, r->key);
         fputs(", \"value\": ", f), json_str(f, settings_value(r, now, sizeof now));

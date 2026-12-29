@@ -71,6 +71,19 @@ const char *settings_short_value(const SettingRow *r, const SettingOption *o);
 // key (cfg_set; "default" resets it); the caller saves (cfg_save).
 const char *settings_set(const SettingRow *r, const char *v);
 
+// The pages of the menu inside the games' own Options screen (dkcr_options.c, dktf_options.c): a page is one plank there
+// and holds up to SETTINGS_PAGE_ROWS rows. settings_page_row: NULL for an empty place.
+enum { SETTINGS_PAGES = 4, SETTINGS_PAGE_ROWS = 4 };
+const char *settings_page_title(int page);
+const SettingRow *settings_page_row(int page, int i);
+// One step of a row, dir -1 or +1: whether there is one, and taking it (stored and saved; 0: at the end).
+int settings_can_step(const SettingRow *r, int dir);
+int settings_step(const SettingRow *r, int dir);
+// The value in effect as a plank shows it: the option's name, its short name when the plank is too small for it.
+void settings_plank_value(const SettingRow *r, size_t letters, char *out, size_t cap);
+// 1 when a change of the row waits for the next start.
+int settings_needs_restart(const SettingRow *r);
+
 // The command line (main.c, before anything else starts): --settings-dump [--settings-lang en|ru] prints the model
 // as JSON on stdout; --settings-set key=value ... checks every pair, then stores and saves them all, or none, and
 // prints the result as JSON. CB_SETTINGS_FILE=<path> uses that file in place of mp4.ini next to the executable.

@@ -327,7 +327,7 @@ extern "C" void menu_vk_release(void) {
 // MP4_MENU_TEST_SET=<frame>:<key>=<value>[,<key>=<value>...][;<frame>:...]: cfg_set of each key (MP4_ prefix
 // optional) at that presented frame; changes live settings with no input, menu open or not. mp4.ini is written only by
 // the pseudo-key SAVE=1 (cfg_save, as a row change does; a failed write shows the menu's save note).
-enum { TAB_SCREEN, TAB_SOUND, TAB_CONTROLS, TAB_MENU, TAB_ADVANCED, TAB_QUIT, TAB_COUNT };   // Country-Box: no Game tab
+enum { TAB_SCREEN, TAB_SOUND, TAB_CONTROLS, TAB_MENU, TAB_SUPPORT, TAB_QUIT, TAB_COUNT };   // Country-Box: no Game tab
 enum { TEST_PAGE_FRAMES = 30, TEST_SETS = 16 };
 struct TestSet { uint64_t frame; char key[64], value[64]; };
 static struct {
@@ -471,7 +471,7 @@ static const char *present_note(void) {
 }
 
 // ---- the tabs. Country-Box: the Video, Sound, Controls and Interface pages are the settings model's rows
-// (settings.c), the same the launcher shows (--settings-dump); the Advanced tab keeps the testing keys.
+// (settings.c), the same the launcher shows (--settings-dump).
 static const char *pad_layout_note(void);
 
 static const char *option_name(const SettingOption &o) {
@@ -555,40 +555,11 @@ static void tab_menu(float scale) {
     opt_end();
 }
 
-// ---- Advanced: the testing and troubleshooting keys, the bug report helpers and the reset of every setting
+// ---- Support: the graphics card, the bug report helpers and the reset of every setting. The renderer's own keys are not
+// shown (the port picks their values); mp4.ini and the environment take them.
 static bool g_modal;   // a confirmation (reset, quit) is open: B and Esc close it, not the menu; L / R stay on the page
 
-// A thread count with no fixed default: Automatic (unset), then the common counts.
-static void row_threads(const char *key, UiTextId label, UiTextId desc) {
-    static const char *const vals[] = {"", "1", "2", "4", "6", "8", "12", "16", "24", "32", "48", "64"};
-    enum { N = sizeof vals / sizeof *vals };
-    const char *names[N];
-    names[0] = menu_text(UI_MENU_AUTO);
-    for (int i = 1; i < N; i++) names[i] = vals[i];
-    opt_choice_list(key, label, vals, names, N, desc);
-}
-
-// A free-text key shown as Off (unset) / On (value set): On writes on_value, any set value reads as On.
-static void row_set_or_not(const char *key, UiTextId label, UiTextId desc, const char *on_value) {
-    const char *vals[] = {"", on_value}, *names[] = {menu_text(UI_MENU_OFF), menu_text(UI_MENU_ON)};
-    opt_choice_list(key, label, vals, names, 2, desc, *cfg_value(key) ? 1 : 0);
-}
-
-static bool validation_layer_present(void) {
-    static int have = -1;
-    if (have < 0) {
-        uint32_t n = 0;
-        vkEnumerateInstanceLayerProperties(&n, nullptr);
-        VkLayerProperties *l = (VkLayerProperties *)calloc(n ? n : 1, sizeof *l);
-        if (l && vkEnumerateInstanceLayerProperties(&n, l) >= 0)
-            for (uint32_t i = 0; i < n && have <= 0; i++) have = !strcmp(l[i].layerName, "VK_LAYER_KHRONOS_validation");
-        free(l);
-        if (have < 0) have = 0;
-    }
-    return have != 0;
-}
-
-// Every setting the menu shows back to its default (the environment's keys stay), written to mp4.ini.
+// Every setting back to its default (the environment's keys stay), written to mp4.ini.
 static void reset_all(void) {
     const char *keys[128];
     int n = 0;
@@ -609,68 +580,10 @@ static const char *action_value(const ActionNote &a, UiTextId done_text) {
 
 static void action_done(ActionNote &a, bool ok) { a = {plat_now_ns() + 3000000000ull, ok ? 1 : -1}; }
 
-static void tab_advanced(float scale) {
+static void tab_support(float scale) {
     static ActionNote copy_note, log_note;
-    opt_begin("##advanced", scale);
-    opt_text(UI_MENU_ADV_WARNING, true);
+    opt_begin("##support", scale);
     row_gpu();   // Country-Box: not in the settings model yet (its options come from Vulkan)
-
-    opt_group(UI_MENU_GROUP_SCHED);
-    static const UiTextId preempt[] = {UI_MENU_PREEMPT_OFF, UI_MENU_PREEMPT_ON, UI_MENU_PREEMPT_INHERIT};   // 0|1|2
-    opt_choice("MP4_ASYNC_PREEMPT", UI_MENU_ASYNC_PREEMPT, preempt, 3, UI_MENU_ASYNC_PREEMPT_DESC);
-    opt_toggle("MP4_REPLAY_ASYNC", UI_MENU_REPLAY_ASYNC, UI_MENU_REPLAY_ASYNC_DESC);
-    opt_toggle("MP4_FREE_CORES", UI_MENU_FREE_CORES, UI_MENU_FREE_CORES_DESC, true);   // 1 turns the gate off
-
-    opt_group(UI_MENU_GROUP_SHADERS);
-    static const UiTextId wait[] = {UI_MENU_PIPE_WAIT_DEFAULT, UI_MENU_PIPE_WAIT_DRAW};
-    opt_choice("MP4_PIPE_WAIT", UI_MENU_PIPE_WAIT, wait, 2, UI_MENU_PIPE_WAIT_DESC);
-    static const UiTextId skip[] = {UI_MENU_PIPE_SKIP_STRICT, UI_MENU_PIPE_SKIP_ANY, UI_MENU_PIPE_SKIP_FULLSCREEN};
-    opt_choice("MP4_PIPE_SKIP", UI_MENU_PIPE_SKIP, skip, 3, UI_MENU_PIPE_SKIP_DESC);
-    opt_toggle("MP4_LIB_PREBUILD", UI_MENU_LIB_PREBUILD, UI_MENU_LIB_PREBUILD_DESC);
-    row_threads("MP4_LIB_PREBUILD_THREADS", UI_MENU_LIB_PREBUILD_THREADS, UI_MENU_LIB_PREBUILD_THREADS_DESC);
-    opt_toggle("MP4_PIPE_PREBUILD", UI_MENU_PIPE_PREBUILD, UI_MENU_PIPE_PREBUILD_DESC);
-    row_threads("MP4_PREWARM_XLATE", UI_MENU_PREWARM_XLATE, UI_MENU_PREWARM_XLATE_DESC);
-    static const UiTextId auto_off_on[] = {UI_MENU_AUTO, UI_MENU_OFF, UI_MENU_ON};   // unset, 0, 1
-    opt_choice("MP4_GPL", UI_MENU_GPL, auto_off_on, 3, UI_MENU_GPL_DESC);
-
-    opt_group(UI_MENU_GROUP_TEXMEM);
-    static const UiTextId astc[] = {UI_MENU_ASTC_AUTO, UI_MENU_ASTC_GPU, UI_MENU_ASTC_NATIVE, UI_MENU_ASTC_CPU};
-    opt_choice("MP4_ASTC", UI_MENU_ASTC, astc, 4, UI_MENU_ASTC_DESC);
-    static const UiTextId mem[] = {UI_MENU_MEMORY_AUTO, UI_MENU_MEMORY_IMPORT, UI_MENU_MEMORY_MIRROR,
-                                   UI_MENU_MEMORY_VERIFY};
-    opt_choice("MP4_MEMORY", UI_MENU_MEMORY, mem, 4, UI_MENU_MEMORY_DESC);
-    opt_toggle("MP4_TEX_ALIAS", UI_MENU_TEX_ALIAS, UI_MENU_TEX_ALIAS_DESC);
-    opt_slider("MP4_TEX_VRAM_PRESSURE", UI_MENU_TEX_VRAM_PRESSURE, 0, 100, UI_MENU_TEX_VRAM_PRESSURE_DESC, 1, "%.0f%%");
-    opt_toggle("MP4_ASTC_BC", UI_MENU_ASTC_BC, UI_MENU_ASTC_BC_DESC);
-
-    opt_group(UI_MENU_GROUP_FIXES);
-    opt_toggle("MP4_LOD_GUARD", UI_MENU_LOD_GUARD, UI_MENU_LOD_GUARD_DESC);
-    opt_toggle("MP4_FIX_C0", UI_MENU_FIX_C0, UI_MENU_FIX_C0_DESC);
-    opt_toggle("MP4_FIX_ZERO", UI_MENU_FIX_ZERO, UI_MENU_FIX_ZERO_DESC);
-    opt_toggle("MP4_BIND_SKIP", UI_MENU_BIND_SKIP, UI_MENU_BIND_SKIP_DESC);
-    opt_toggle("MP4_SHADER_MEMO", UI_MENU_SHADER_MEMO, UI_MENU_SHADER_MEMO_DESC);
-    opt_toggle("MP4_PIPE_MEMO", UI_MENU_PIPE_MEMO, UI_MENU_PIPE_MEMO_DESC);
-    opt_toggle("MP4_TEX_MEMO", UI_MENU_TEX_MEMO, UI_MENU_TEX_MEMO_DESC);
-    opt_toggle("MP4_DESC_TEMPLATE", UI_MENU_DESC_TEMPLATE, UI_MENU_DESC_TEMPLATE_DESC);
-    opt_toggle("MP4_PUSH_SKIP", UI_MENU_PUSH_SKIP, UI_MENU_PUSH_SKIP_DESC);
-    opt_slider("MP4_SPLIT_DRAWS", UI_MENU_SPLIT_DRAWS, 0, 1000, UI_MENU_SPLIT_DRAWS_DESC, 8, "%.0f");
-
-    opt_group(UI_MENU_GROUP_VULKAN);
-    if (!validation_layer_present() && !cfg_bool("MP4_VK_VALIDATION")) opt_disable_next(UI_MENU_VK_VALIDATION_MISSING);
-    opt_toggle("MP4_VK_VALIDATION", UI_MENU_VK_VALIDATION, UI_MENU_VK_VALIDATION_DESC);
-    opt_choice("MP4_VK_DYN_VERTEX", UI_MENU_VK_DYN_VERTEX, auto_off_on, 3, UI_MENU_VK_DYN_VERTEX_DESC);
-    opt_toggle("MP4_VK_SUBGROUP_PIN", UI_MENU_VK_SUBGROUP_PIN, UI_MENU_VK_SUBGROUP_PIN_DESC);
-
-    opt_group(UI_MENU_GROUP_DIAG);
-    row_set_or_not("MP4_TRACE", UI_MENU_TRACE, UI_MENU_TRACE_DESC, "perf");
-    opt_toggle("MP4_FLIGHT", UI_MENU_FLIGHT, UI_MENU_FLIGHT_DESC);
-    opt_slider("MP4_FLIGHT_SPIKE_MS", UI_MENU_FLIGHT_SPIKE_MS, 20, 1000, UI_MENU_FLIGHT_SPIKE_MS_DESC, 10, "%.0f");
-    static char rec_path[600];   // the recording goes beside the log
-    if (!rec_path[0]) {
-        char dir[512];
-        snprintf(rec_path, sizeof rec_path, "%s/input-record.txt", sysinfo_log_folder(dir, sizeof dir) ? dir : ".");
-    }
-    row_set_or_not("MP4_INPUT_RECORD", UI_MENU_INPUT_RECORD, UI_MENU_INPUT_RECORD_DESC, rec_path);
     if (opt_button("##open_log", UI_MENU_OPEN_LOG, UI_MENU_OPEN_LOG_DESC, action_value(log_note, UI_MENU_OPEN_LOG))) {
         char dir[512];
         bool ok = sysinfo_log_folder(dir, sizeof dir) && plat_open_folder(dir);
@@ -755,7 +668,7 @@ static void tab_quit(float scale) {
 }
 
 static const UiTextId kTabNames[TAB_COUNT] = {UI_SET_GROUP_VIDEO, UI_SET_GROUP_SOUND, UI_SET_GROUP_CONTROLS,
-                                              UI_SET_GROUP_INTERFACE, UI_MENU_TAB_ADVANCED, UI_MENU_QUIT};
+                                              UI_SET_GROUP_INTERFACE, UI_MENU_TAB_SUPPORT, UI_MENU_QUIT};
 static int g_tab;               // the tab shown
 static int g_tab_request = -1;  // select this tab at the next layout; -1 none
 static int g_focus_page = -1;   // this tab's first row takes the cursor once it is shown; -1 none
@@ -806,7 +719,7 @@ static void layout_menu(uint32_t w, uint32_t h, float scale) {
             case TAB_SOUND: tab_sound(scale); break;
             case TAB_CONTROLS: tab_controls(scale); break;
             case TAB_MENU: tab_menu(scale); break;
-            case TAB_ADVANCED: tab_advanced(scale); break;
+            case TAB_SUPPORT: tab_support(scale); break;
             case TAB_QUIT: tab_quit(scale); break;
             }
             ImGui::EndTabItem();
@@ -838,7 +751,7 @@ static void layout_menu(uint32_t w, uint32_t h, float scale) {
         ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.35f, 1), "%s", menu_text(UI_MENU_SAVE_FAILED));
     }
     bool was_modal = g_modal || binds_modal();
-    if (g_tab != TAB_ADVANCED && g_tab != TAB_QUIT) g_modal = false;
+    if (g_tab != TAB_SUPPORT && g_tab != TAB_QUIT) g_modal = false;
     if (!was_modal && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
         set_open(0);
     ImGui::End();

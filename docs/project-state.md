@@ -10,8 +10,8 @@ The two games on the Switch, and upstream Country-Box 1.0.12.
 |---|---|---|---|---|
 | S001 | Games read in place from NSP or XCI | verified | 1.0.12.1, both games loaded level 1-1 from the packages | G001 |
 | S002 | One settings model for the launcher and the game | verified | `core/runtime/settings.c`; the launcher uses `--settings-dump` and `--settings-set` | G002 |
-| S003 | Options inside Returns HD's own Options menu | partial | `core/runtime/dkcr_options.c`, off by default, not every option; plan 0001 | G002 |
-| S004 | Options inside Tropical Freeze's own Options menu | partial | `core/runtime/dktf_options.c`, off by default; plan 0001 | G002 |
+| S003 | Options inside Returns HD's own Options menu | partial | on by default, every option; 1.1.0 only; new pages not yet used with a real controller; plan 0001 | G002 |
+| S004 | Options inside Tropical Freeze's own Options menu | partial | on by default, every option; new pages not yet used with a real controller; plan 0001, issue 0005 | G002 |
 | S005 | Button pictures of the controller in hand | partial | to be checked in both games; plan 0001 | G002 |
 | S006 | Each game starts from its own entry in the player's launcher | partial | the Ally: issue 0002; `--returns`, `--freeze` or `--title GAME` | G001 |
 | S007 | Resolution follows the window (Auto) | missing | plan 0003 | G002 |

@@ -106,6 +106,7 @@ static void npad_states(Cpu *c, uint32_t want) {
     uint32_t id = *need_id(c, 2, "GetNpadStates");
     if (max <= 0) { ret_x(c, 0); return; }
     if (!out) rt_fatal("nn::hid::GetNpadStates: null output");
+    dkcr_options_poll(c);
     pthread_rwlock_wrlock(&lock);
     NpadState s = {.sampling = ++sample};
     int live = want && enabled && allowed && id == pad_id() && want == pad_style() && (styles & want);

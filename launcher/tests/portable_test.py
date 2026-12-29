@@ -100,7 +100,7 @@ def backup_ok(desktop, what, game_name='Donkey Kong Country: Tropical Freeze'):
         games = [d for d in b.iterdir() if d.is_dir()]
         g = games[0] if len(games) == 1 else b / game_name
         ok = ((g / 'profile' / 'save' / 'slot0.bin').read_bytes() == b'save data \x00\x01'
-              and (g / 'mp4.ini').read_text() == 'fullscreen = 1\n' and 'copy of your saves' in (b / 'README.txt').read_text())
+              and (g / 'mp4.ini').read_text() == 'fullscreen = 1\n' and 'copy of the saves' in (b / 'README.txt').read_text())
     check(ok, f'{what}: a copy of the saves is on the Desktop ({found[0].name if found else "none"})')
     return found[0] if found else None
 

@@ -33,18 +33,22 @@ they are wanted inside both games.
 `core/runtime/settings.c` stays the one owner of the options. `dkcr_options.c` and `dktf_options.c` add one plank to each
 game's Options screen, which opens pages cloned from the game's own.
 
-## Written, not built or seen (2026-12-29)
+## Seen on 2026-12-29 (pictures from `CB_OPTIONS_TOUR`, hidden run on the Ally)
 
-- Returns HD: wider rows with whole words, four pages, the empty place of the MORE page hidden.
-- Tropical Freeze: six planks on the map by shrinking the page as a whole; pages follow the game each frame, not only
-  after a button.
-- Both: `CB_OPTIONS_TOUR=<folder>` opens every page by itself and saves its picture.
-- To look at: whether every page is roomy, whether the focus passes the hidden place in Returns HD, whether MORE is there.
+- Returns HD: PC OPTIONS and its four pages, every word and value inside its place, no empty row on MORE. A changed option
+  that waits for a restart turns the page's title into AFTER RESTART.
+- Tropical Freeze: four planks in a level, six on the map with room above BACK, and the four pages. An option that waits for
+  a restart has a star, and the bottom line says what it means.
+- Waiting for a restart: Resolution and Anisotropic filtering, in Tropical Freeze also Aspect ratio.
+- The title's logo behind Returns HD's pictures belongs to the tour only: a player opens Options from the Start Game
+  screen or the pause menu, where the logo is gone.
+- Rows 3 and 4 in Tropical Freeze have their arrows a little further out: issue 0005.
+- Not seen yet: Returns HD's new pages opened with a real controller.
 
 ## Progress
 
-- [ ] Returns HD: every option reachable, on by default
-- [ ] Tropical Freeze: every option reachable, on by default
-- [ ] Restart shown on each option
-- [ ] Button pictures
+- [x] Returns HD: every option reachable, on by default
+- [x] Tropical Freeze: every option reachable, on by default
+- [x] Restart shown on each option
+- [ ] Button pictures: the games' own Switch pictures are shown; the `port-assets` ones are not used yet
 - [ ] Released, both installs updated

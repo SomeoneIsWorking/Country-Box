@@ -608,7 +608,7 @@ static std::string missing_tools_hint(const std::string &missing) {
     if (has("debian") || has("ubuntu"))
         return "In a terminal:\nsudo apt install clang lld ninja-build pkg-config python3-venv libsdl3-dev libvulkan-dev "
                "libopus-dev libvpx-dev zlib1g-dev" + tail;
-    return "Install " + missing + " with your distribution's package manager (development packages for SDL3, "
+    return "Install " + missing + " with the distribution's package manager (development packages for SDL3, "
            "Vulkan, Opus, libvpx and zlib too)." + tail;
 #endif
 }
@@ -770,7 +770,7 @@ bool PrepareJob::fetch_h264(const std::string &python) {
     outcome_.kind = "openh264";
     outcome_.headline = "Cisco's OpenH264 video codec could not be downloaded.";
     outcome_.explain = "The game's videos need it. " + line();
-    outcome_.hint = "Check your connection and press Prepare to try again, or download it yourself:\n"
+    outcome_.hint = "Check the connection and press Prepare to try again, or download it yourself:\n"
                     "https://ciscobinary.openh264.org/openh264-2.6.0-win64.dll.bz2\n"
                     "Put that file (no need to unpack it) in this folder, then press Prepare:\n" + dir;
     return false;
@@ -793,7 +793,7 @@ bool PrepareJob::lift_up_to_date(std::string *why) {
         return false;
     }
     if (stamp["exefs"].s() != exefs_hash_line(copy_ + "/exefs")) {
-        *why = "your copy's code differs from the copy this was lifted from";
+        *why = "the copy's code differs from the copy this was lifted from";
         return false;
     }
     const Json &chunks = stamp["chunks"];
@@ -873,7 +873,7 @@ bool PrepareJob::do_lift(const std::string &python) {
         set_line_text("lift skipped: " + why);
         return true;
     }
-    set_line_text("lifting the code from your copy (" + why + ")");
+    set_line_text("lifting the code from the copy (" + why + ")");
     std::error_code ec;
     fs::create_directories(gen_dir_, ec);
     int jobs = prep_jobs(false);
@@ -882,7 +882,7 @@ bool PrepareJob::do_lift(const std::string &python) {
                payload_ + "/core/recomp", "lift")) {
         if (outcome_.kind != "cancelled") {
             outcome_.kind = "lift";
-            outcome_.headline = "Turning your copy's code into C did not finish.";
+            outcome_.headline = "Turning the game's code into C did not finish.";
             outcome_.explain = "The lifter stopped before all of the game's code was written out.";
             outcome_.hint = "Prepare again — it picks up where it stopped. If it stops in the same place, report the "
                             "problem with the log below.";
@@ -1209,7 +1209,7 @@ ImportOutcome import_build(const std::string &home, const Game &g, const std::st
         o.kind = "not_found";
         o.headline = "That build was not found.";
         o.explain = "There is nothing at " + path + ".";
-        o.hint = "Pick the folder (or .tar) that Prepare made on your other computer.";
+        o.hint = "Pick the folder (or .tar) that Prepare made on the other computer.";
         return o;
     }
     std::string low = path;
@@ -1252,7 +1252,7 @@ ImportOutcome import_build(const std::string &home, const Game &g, const std::st
         o.kind = "not_build";
         o.headline = "That folder is not a Country-Box build.";
         o.explain = "A build that Prepare made carries build-stamp.json; " + src.string() + " has none.";
-        o.hint = "Prepare the game on your other computer, then bring that folder (or a .tar of it) here.";
+        o.hint = "Prepare the game on the other computer, then bring that folder (or a .tar of it) here.";
         return o;
     }
     if (stamp["game"].s() != g.id) {
@@ -1264,15 +1264,15 @@ ImportOutcome import_build(const std::string &home, const Game &g, const std::st
     }
     if (g.copy.empty() || !g.manifest) {
         o.kind = "wrong_copy";
-        o.headline = "Add your copy of the game first.";
-        o.explain = "A build is only ever played against your own checked copy of the game.";
-        o.hint = "Use \u201cAdd your copy\u201d on this card, then import the build again.";
+        o.headline = "Add a copy of the game first.";
+        o.explain = "A build is only ever played against a checked copy of the game.";
+        o.hint = "Use \u201cAdd a copy\u201d on this card, then import the build again.";
         return o;
     }
     if (stamp["copy_manifest"].s().empty()) {
         o.kind = "wrong_copy";
         o.headline = "That build does not say which copy it was built from.";
-        o.explain = "Its stamp has no copy check in it; Country-Box cannot tell it matches yours.";
+        o.explain = "Its stamp has no copy check in it; Country-Box cannot tell whether it matches the copy here.";
         o.hint = "Build it again on the other computer with this Country-Box version.";
         return o;
     }
@@ -1280,8 +1280,8 @@ ImportOutcome import_build(const std::string &home, const Game &g, const std::st
         o.kind = "wrong_copy";
         o.headline = "That build was made from another version of the game.";
         o.explain = "It was built from a copy whose check (" + stamp["copy_manifest"].s().substr(0, 8) +
-                    "\u2026) differs from yours (" + g.manifest->id.substr(0, 8) + "\u2026).";
-        o.hint = "Build it again on the other computer from a copy like yours, or add that copy here instead.";
+                    "\u2026) differs from the one here (" + g.manifest->id.substr(0, 8) + "\u2026).";
+        o.hint = "Build it again on the other computer from the same copy as here, or add that copy here instead.";
         return o;
     }
     if (!fs::is_regular_file(src / "country-box", ec)) {

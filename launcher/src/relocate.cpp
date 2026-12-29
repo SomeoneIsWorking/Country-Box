@@ -331,14 +331,14 @@ bool backup_saves(const std::string &library, const std::string &moving_to, std:
         lines += "  " + name + "/   (game id " + g.first + ")\n";
     }
     std::ofstream r(out / "README.txt");
-    r << "Country-Box: a copy of your saves\n\n"
-      << "Made on " << now_text("%Y-%m-%d at %H:%M") << ", just before Country-Box moved your library\n"
+    r << "Country-Box: a copy of the saves\n\n"
+      << "Made on " << now_text("%Y-%m-%d at %H:%M") << ", just before Country-Box moved the library\n"
       << "  from " << library << "\n  to   " << moving_to << "\n\n"
-      << "Your saves moved with your games, so you don't need to do anything: this folder is an extra copy, in case.\n\n"
+      << "The saves moved with the games, so nothing needs doing: this folder is an extra copy, in case.\n\n"
       << lines << "\n"
       << "Each game's folder holds its profile/ (the saves) and mp4.ini (its settings). To put one back, close the game\n"
-      << "and copy them into that game's folder in your library (games/<game id>/).\n\n"
-      << "You can delete this folder whenever you like.\n";
+      << "and copy them into that game's folder in the library (games/<game id>/).\n\n"
+      << "This folder can be deleted at any time.\n";
     if (!r) return err = (out / "README.txt").string() + ": cannot write", false;
     dir = out.string();
     return true;
@@ -466,9 +466,9 @@ static void move_impl(const std::string &from_in, const std::string &picked, Lib
     fs::path to = library_target(picked);
     m.from = from.string(), m.to = to.string();
     if (picked.empty()) return fail("No folder was chosen.", "");
-    if (to == from) return fail("Your library is already there.", m.to);
+    if (to == from) return fail("The library is already there.", m.to);
     if (to.string().rfind(from.string() + "/", 0) == 0)
-        return fail("That folder is inside your library.", "Pick a folder outside " + m.from + ".");
+        return fail("That folder is inside the library.", "Pick a folder outside " + m.from + ".");
     const std::set<std::string> &stay = m.everything ? kStayMigration : kStay;
     bool to_default = to == fs::weakly_canonical(default_launcher_home(), ec);
     auto only_tools = [&] {
@@ -483,7 +483,7 @@ static void move_impl(const std::string &from_in, const std::string &picked, Lib
     std::vector<fs::path> items;
     for (auto it = fs::directory_iterator(from, ec); !ec && it != fs::directory_iterator(); it.increment(ec))
         if (!stay.count(it->path().filename().string())) items.push_back(it->path());
-    if (ec && fs::exists(from)) return fail("Your library can't be read.", m.from + ": " + ec.message());
+    if (ec && fs::exists(from)) return fail("The library can't be read.", m.from + ": " + ec.message());
     bool made_to = !fs::exists(to, ec);
     fs::create_directories(to, ec);
     if (ec) return fail("That folder can't be used.", m.to + ": " + ec.message());
@@ -499,8 +499,8 @@ static void move_impl(const std::string &from_in, const std::string &picked, Lib
             if (made_to) fs::remove_all(to, e);
             if (!m.backup.empty()) fs::remove_all(m.backup, e);
             m.backup.clear();
-            return fail("Your saves could not be copied to the Desktop first, so nothing was moved.",
-                        err + ". Your library is still in " + m.from + ".");
+            return fail("The saves could not be copied to the Desktop first, so nothing was moved.",
+                        err + ". The library is still in " + m.from + ".");
         }
     }
     auto undo_dir = [&] {
@@ -539,7 +539,7 @@ static void move_impl(const std::string &from_in, const std::string &picked, Lib
         if (!ec && (int64_t)sp.available < total + (64 << 20)) {
             undo_dir();
             return fail("There is not enough free space there.",
-                        "Your library needs " + human((double)total) + "; " + m.to + " has " + human((double)sp.available) + " free.");
+                        "The library needs " + human((double)total) + "; " + m.to + " has " + human((double)sp.available) + " free.");
         }
         std::string err;
         for (auto &p : items)
@@ -664,8 +664,8 @@ void migrate_library(const Migration &plan, const std::string &picked, LibraryMo
         if (plan.library != plan.from && !write_location(plan.library, err)) {
             // the library itself did not move; without its record the next start would not find it: say so
             mv.ok = false;
-            mv.headline = "The data folder could not record where your library is.";
-            mv.explain = err + ". Your library is still in " + plan.library + ".";
+            mv.headline = "The data folder could not record where the library is.";
+            mv.explain = err + ". The library is still in " + plan.library + ".";
             set_base_home(plan.from);
             return done();
         }
@@ -687,7 +687,7 @@ void migrate_library(const Migration &plan, const std::string &picked, LibraryMo
         set_base_home(plan.from);
         if (!write_location(mv.to, err)) {
             mv.ok = false;
-            mv.headline = "Your library moved, but its new place could not be recorded.";
+            mv.headline = "The library moved, but its new place could not be recorded.";
             mv.explain = "It is in " + mv.to + " now (" + err + "). Choose it with Move library on the About tab.";
         }
         return done();

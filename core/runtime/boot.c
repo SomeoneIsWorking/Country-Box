@@ -31,6 +31,7 @@
 #include "fs.h"
 #include "gfx.h"
 #include "nvn_api.h"
+#include "options_tour.h"
 #include "vk.h"
 
 // nn::init::Start(main thread handle, arguments region, loader_ready, module_inits, module_finis): SDK 19.3 exports
@@ -488,6 +489,10 @@ void rt_frame_presented(const tex_t *t, uint64_t n) {
     dkcr_options_frame(n);
     int level_done = dkcr_tools_frame(n);   // Country-Box: CB_WARP's level ended (dkcr_tools.c)
     level_done |= dktf_tools_frame(n);      // Country-Box: CB_TF_WARP's level ended / CB_TF_MEASURE (ov_dktf.c)
+    int tour_end = 0;
+    const char *tour_shot = options_tour_present(&tour_end);   // Country-Box: CB_OPTIONS_TOUR
+    if (tour_shot) save_shot(t, tour_shot);
+    level_done |= tour_end;
     const char *spike_shot = rt_spike_shot();   // Country-Box: CB_SPIKE_SHOTS, the frame a spike produced
     if (spike_shot) save_shot(t, spike_shot);
     int64_t w = cfg->seconds ? frame_step_world_us() : -1;

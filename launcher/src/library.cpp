@@ -142,8 +142,8 @@ bool Library::save(std::string *err) const {
     std::string tmp = home_ + "/library.ini.tmp";
     {
         std::ofstream f(tmp);
-        f << "# Country-Box launcher: your games, written by the launcher (country-box-launcher --add / --set-build).\n"
-             "# copy = the checked folder with exefs/ and romfs/ (packages/<game>: read from your own packages); build = the folder of the game binary (country-box).\n";
+        f << "# Country-Box launcher: the games, written by the launcher (country-box-launcher --add / --set-build).\n"
+             "# copy = the checked folder with exefs/ and romfs/ (packages/<game>: read from the added packages); build = the folder of the game binary (country-box).\n";
         for (auto &g : games_) {
             if (g.copy.empty() && !g.build_set) continue;
             f << "\n[" << g.id << "]\n";
@@ -206,33 +206,33 @@ void Library::refresh(Game &g) {
     }
     if (g.copy.empty()) {
         g.state = GameState::NotInstalled;
-        g.detail = "Add your own copy of the game to start.";
+        g.detail = "Add a copy of the game to start.";
         return;
     }
     if (!exists_dir(g.copy + "/exefs") || !exists_dir(g.copy + "/romfs")) {
         g.state = GameState::CopyMissing;
-        g.detail = "Your copy isn't at " + g.copy + " anymore. Connect its drive or add it again.";
+        g.detail = "The copy isn't at " + g.copy + " anymore. Connect its drive or add it again.";
         return;
     }
     if (std::string gone = missing_package(library_packages(g.copy)); !gone.empty()) {
         g.state = GameState::CopyMissing;
-        g.detail = "Your file isn't at " + gone + " anymore. Connect its drive, or choose where it is now.";
+        g.detail = "The file isn't at " + gone + " anymore. Connect its drive, or choose where it is now.";
         return;
     }
     if (!g.manifest || g.copy_manifest != g.manifest->id) {
         g.state = GameState::NeedsCheck;
-        g.detail = "Country-Box changed what it checks. Check your copy again (it takes a minute).";
+        g.detail = "Country-Box changed what it checks. Check the copy again (it takes a minute).";
         return;
     }
     if (g.exe.empty()) {
         g.state = GameState::NeedsBuild;
-        g.detail = "Your copy is checked. The game still has to be built for this computer.";
+        g.detail = "The copy is checked. The game still has to be built for this computer.";
         return;
     }
     if (!g.build_version.empty() && version_compare(g.build_version, launcher_version()) < 0) {
         g.state = GameState::UpdateAvailable;
         // the old build still plays: an update never takes PLAY away (a Steam Deck can't build, issue of 2026-11-14)
-        g.detail = "Plays as before. Prepare the update when you like for the newest fixes; your saves and settings stay.";
+        g.detail = "Plays as before. Prepare the update at any time for the newest fixes; saves and settings stay.";
         return;
     }
     // Shaders: the game decides at start (its marker also names the GPU driver, which only it can read); here only
@@ -248,7 +248,7 @@ void Library::refresh(Game &g) {
         }
         if (!why.empty()) {
             g.state = GameState::NeedsShaders;
-            g.detail = "Shaders get prepared when you press PLAY (" + why + "; about a minute, only once).";
+            g.detail = "Shaders get prepared on PLAY (" + why + "; about a minute, only once).";
             return;
         }
     }

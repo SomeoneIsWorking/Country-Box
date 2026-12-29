@@ -8,6 +8,7 @@ A level can be loaded in place of the first one the map launches and measured in
 |---|---|
 | `core/runtime/dkcr_tools.c` | Warp, level table, launch mode and per-level measurement (`CB_*` variables) |
 | `core/runtime/rt_base.c` `rt_entry_hook_set` | Hooks at the entry of lifted functions (`FN_ENTER`); the hook can return through the function |
+| `core/runtime/options_tour.c` | `CB_OPTIONS_TOUR=<folder>`: opens every page of PC OPTIONS from the title through the functions a button reaches, waits until each is up and still, saves its picture there and ends |
 
 ## How the game starts a level (*measured* on the code of `main`, v0)
 

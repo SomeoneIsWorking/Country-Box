@@ -87,11 +87,11 @@ static void usage(FILE *to = stderr) {
             "  --data-dir DIR           keep everything (builds, saves, settings, logs, caches) in DIR for this run\n"
             "                           (--home DIR and CB_LAUNCHER_HOME=DIR are the same). Default: the folder\n"
             "                           Country-Box-data next to the AppImage or the extracted Country-Box folder\n"
-            "  --add [GAME] COPY        check your copy and keep it: the folder with exefs/ and romfs/, or your NSP or\n"
+            "  --add [GAME] COPY        check a copy and keep it: the folder with exefs/ and romfs/, or an NSP or\n"
             "                           XCI (or its folder, with the update's), which is read where it is and never\n"
             "                           copied; without GAME the copy says which game it is\n"
             "  --verify [GAME] COPY [--quick]  only check a copy (JSON; exit 0 when it is good)\n"
-            "  --keys FILE              your prod.keys, for an NSP or XCI (default: beside it, ~/.switch, or where an\n"
+            "  --keys FILE              the prod.keys, for an NSP or XCI (default: beside it, ~/.switch, or where an\n"
             "                           emulator keeps it)\n"
             "  --set-build GAME DIR     play the build in DIR (DIR/country-box) instead of the data folder's\n"
             "  --move-library DIR       move the library to DIR (or DIR/Country-Box when DIR has files)\n"
@@ -99,7 +99,7 @@ static void usage(FILE *to = stderr) {
             "                           move it next to Country-Box, or to DIR, without asking (the window asks)\n"
             "\n"
             "Building and updating:\n"
-            "  --prepare GAME [--shaders]    build the game from your checked copy (resumable)\n"
+            "  --prepare GAME [--shaders]    build the game from the checked copy (resumable)\n"
             "  --import-build GAME PATH      install a build made on another computer (folder or .tar)\n"
             "  --setup GAME=FOLDER...        check and prepare in one go (GAME: dkcrhd, dkctf or auto)\n"
 #ifdef _WIN32
@@ -356,7 +356,7 @@ static int run_setup(Library &lib, const std::vector<std::string> &args) {
     for (size_t i = 0; i < todo.size(); i++) {
         Game *g = todo[i].first;
         std::string name = g->manifest ? g->manifest->name : g->id;
-        say(i / n, "Checking your copy of " + name);
+        say(i / n, "Checking the copy of " + name);
         VerifyResult r = verify_copy(g->id, todo[i].second, true);
         if (r.kind != VerifyResult::Ok) {
             fprintf(stderr, "launcher: %s: %s %s %s\n", name.c_str(), r.headline.c_str(), r.explain.c_str(), r.hint.c_str());
@@ -485,16 +485,16 @@ int main(int argc, char **argv) {
         set_base_home(mig.from);   // until it has moved, the old place is this run's
         bool run_now = !mig.ask() ? !mig.busy : !library_choice.empty();
         if (mig.busy)
-            notice = "Your library stays in " + mig.from + " for now: a game is running from there. Open Country-Box again "
+            notice = "The library stays in " + mig.from + " for now: a game is running from there. Open Country-Box again "
                      "afterwards to choose where it goes.";
         else if (mig.ask() && library_choice == "keep") {
             std::string err;
-            if (keep_library_here(mig, err)) fprintf(stderr, "launcher: your library stays in %s\n", mig.from.c_str());
-            else notice = "Your library stays in " + mig.from + ", but that choice could not be recorded: " + err;
+            if (keep_library_here(mig, err)) fprintf(stderr, "launcher: the library stays in %s\n", mig.from.c_str());
+            else notice = "The library stays in " + mig.from + ", but that choice could not be recorded: " + err;
             run_now = false;
         } else if (!run_now && action.empty()) hub_migration = &mig;
         else if (!run_now)
-            notice = "Your library is still in " + mig.from + ". Open Country-Box to choose where it goes (new in 1.0.7).";
+            notice = "The library is still in " + mig.from + ". Open Country-Box to choose where it goes (new in 1.0.7).";
         if (run_now) {
             std::string picked = !mig.ask() || library_choice == "here" ? "" : library_choice;
             LibraryMove m;
@@ -502,14 +502,14 @@ int main(int argc, char **argv) {
             while (!m.finished.load()) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(300));
                 if (m.total.load() > 0)
-                    fprintf(stderr, "progress %.3f moving your library to %s\n", (double)m.done.load() / (double)m.total.load(), m.to.c_str());
+                    fprintf(stderr, "progress %.3f moving the library to %s\n", (double)m.done.load() / (double)m.total.load(), m.to.c_str());
             }
             t.join();
             if (m.ok) {
-                fprintf(stderr, "launcher: your library moved from %s to %s\n", mig.from.c_str(), m.to.c_str());
-                if (!m.backup.empty()) fprintf(stderr, "launcher: a copy of your saves is on your Desktop: %s\n", m.backup.c_str());
+                fprintf(stderr, "launcher: the library moved from %s to %s\n", mig.from.c_str(), m.to.c_str());
+                if (!m.backup.empty()) fprintf(stderr, "launcher: a copy of the saves is on the Desktop: %s\n", m.backup.c_str());
             } else
-                notice = "Your library stays in " + mig.from + ": moving it failed. " + m.headline + " " + m.explain;
+                notice = "The library stays in " + mig.from + ": moving it failed. " + m.headline + " " + m.explain;
         }
         if (!notice.empty()) fprintf(stderr, "launcher: %s\n", notice.c_str());
     } else if (!fixed && !base_note().empty()) {
@@ -523,9 +523,9 @@ int main(int argc, char **argv) {
     if (!fixed) {   // RecompLauncher: saves 1.0.7 to 1.0.9 left in the old Country-Box-data (relocate.h)
         std::string problem;
         for (auto &line : adopt_old_saves(lib.home(), problem))
-            fprintf(stderr, "launcher: your saves came over from the old Country-Box-data folder (%s); that folder was left as it was\n", line.c_str());
+            fprintf(stderr, "launcher: the saves came over from the old Country-Box-data folder (%s); that folder was left as it was\n", line.c_str());
         if (!problem.empty()) {
-            std::string why = "Your saves are still in the old Country-Box-data folder; bringing them over failed (" + problem + "). The next start tries again.";
+            std::string why = "The saves are still in the old Country-Box-data folder; bringing them over failed (" + problem + "). The next start tries again.";
             notice += (notice.empty() ? "" : " ") + why;
             fprintf(stderr, "launcher: %s\n", why.c_str());
         }

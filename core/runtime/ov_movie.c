@@ -245,7 +245,7 @@ void movie_require_codec(int interactive) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Country-Box",
                                  "The OpenH264 video codec (" OPENH264_LIB ") is missing, and the game's cinematics "
                                  "cannot play without it.\n\n"
-                                 "Install your system's openh264 package, or put " OPENH264_LIB " next to the "
+                                 "Install the system's openh264 package, or put " OPENH264_LIB " next to the "
                                  "executable.\n\n"
                                  "OpenH264 Video Codec provided by Cisco Systems, Inc.", NULL);
     rt_fatal("movie: openh264 (%s) is needed for the game's cinematics: install the system's openh264 package or put "

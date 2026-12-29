@@ -32,4 +32,5 @@
   or changed its memory pools since the save, which can happen after a level change. Sound may skip for a moment
   after a load. Not tested yet on the Steam Deck. Feedback is needed to polish them: report what failed, with the
   game and level, in [#3](https://github.com/zWalt01/Country-Box/issues/3) or a new issue.
-- **PC OPTIONS inside the game's own Options menu** exist but are off in 1.0 (`CB_NATIVE_OPTIONS=1` turns them on).
+- **The games' button pictures stay the Switch's.** With the automatic button layout A and B are the buttons with those
+  letters on an Xbox controller; the pictures of L, R, + and - are the console's.

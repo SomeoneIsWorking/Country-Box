@@ -26,10 +26,10 @@ cat > "$STAGE/Country-Box/README.txt" <<'TXT'
 Country-Box for Linux and Steam Deck.
 
 Run:   ./country-box            (the launcher window)
-       ./country-box --skip     (straight into the game you played last)
+       ./country-box --skip     (straight into the last played game)
        ./country-box --help     (every option)
 
-Everything Country-Box writes (your library, builds, saves, settings, logs, caches) goes into the folder
+Everything Country-Box writes (the library, builds, saves, settings, logs, caches) goes into the folder
 Country-Box-data next to this Country-Box folder. Delete both folders and Country-Box is gone completely.
 To update, extract the new version over this folder; Country-Box-data is not touched.
 TXT

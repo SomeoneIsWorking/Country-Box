@@ -95,7 +95,7 @@ def main():
             cur = busy / 'Country-Box'
             # refusals
             rc, out, _ = run(exe, env, '--move-library', str(cur / 'games' / 'x'))
-            check(rc == 1 and 'inside your library' in json.loads(out)['headline'], f'{label}: refuses a folder inside the library')
+            check(rc == 1 and 'inside the library' in json.loads(out)['headline'], f'{label}: refuses a folder inside the library')
             full = case / 'full'
             (full / 'Country-Box').mkdir(parents=True)
             (full / 'Country-Box' / 'f').write_text('x')

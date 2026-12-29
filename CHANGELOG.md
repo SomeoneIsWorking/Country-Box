@@ -1,8 +1,16 @@
 # Changelog
 
-## Unreleased (SomeoneIsWorking's fork)
+## 1.0.12.2 — 2026-12-29 (SomeoneIsWorking's fork)
 
+- **The port's options are inside both games** — **Options → PC OPTIONS**, from the pause menu, the map and the title, made
+  of the game's own planks and used with the controller. They are the same settings as in the launcher. Most change at once;
+  these wait for the next start and say so: the resolution, anisotropic filtering and, in Tropical Freeze, the
+  aspect ratio.
+  In Returns HD they need the game's 1.1.0 update; without it the launcher and Select+Start have them.
 - **`--title returns` and `--title freeze`** start a game directly, the same as `--returns` and `--freeze`.
+- **The options have the names PC games use** (Resolution, VSync, Upscaling, Aspect ratio and so on).
+- **Only the options a PC game has are shown**, in the launcher and in the overlay menu (Select+Start): the renderer's test
+  switches, the vibration curve and the fixed 60 Hz row are gone. Values already in `mp4.ini` still count.
 - **A stand-in for the H.264 codec is no longer taken for the real one** — Fedora and systems built on it can carry
   `noopenh264`, a `libopenh264.so.8` that decodes nothing: Returns HD started and then closed at its first video. The
   game now tries the codec before it starts, and says what is missing.

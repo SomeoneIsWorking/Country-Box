@@ -183,7 +183,7 @@ def main():
         shutil.copy2(ROOT / 'recomplauncher.json', stage / 'recomplauncher.json')
 
     tools_text = (
-        "Nothing to install: the compiler, the libraries and the Python that build the games on your PC are in\n"
+        "Nothing to install: the compiler, the libraries and the Python that build the games on this PC are in\n"
         "the toolchain folder next to the launcher. Choose a game in the launcher and press Prepare.\n\n"
         if has_tools else
         "This package has no compiler: install clang, lld, ninja and Python with capstone, unicorn and numpy,\n"
@@ -196,7 +196,7 @@ def main():
 Run:   country-box-launcher.exe  (the launcher window)
        country-box.exe --help    (command line options)
 
-{tools_text}Everything Country-Box writes (your library, builds, saves, settings, logs) goes into the folder
+{tools_text}Everything Country-Box writes (the library, builds, saves, settings, logs) goes into the folder
 Country-Box-data inside this folder, next to country-box-launcher.exe.
 To update, extract the new version over this folder; Country-Box-data is not touched.
 

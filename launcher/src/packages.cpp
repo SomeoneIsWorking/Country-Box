@@ -195,8 +195,8 @@ std::vector<PackagePaths> find_packages(const std::string &path, uint64_t applic
     std::sort(files.begin(), files.end());
     std::vector<std::string> keys = key_files(dir);
     if (keys.empty()) {
-        why = "Your key file (prod.keys, dumped from your own console) was not found. Put it beside the package or in the "
-              "folder .switch of your home folder.";
+        why = "The key file (prod.keys, dumped from the console) was not found. Put it beside the package or in the "
+              "folder .switch of the home folder.";
         return {};
     }
     std::vector<PackagePaths> found;

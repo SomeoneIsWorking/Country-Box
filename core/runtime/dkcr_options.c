@@ -10,17 +10,16 @@
 // ActivateRumblePanel). A plank's label is a LocalizationTarget in its children: SetLocalizationKey(hash) shows the
 // game's text, SetNonTranslationText(string) shows ours.
 //
-//   CB_NATIVE_OPTIONS=1   add the rows (off by default until they are proven)
+//   CB_NATIVE_OPTIONS=0   leaves the game's Options screen as it is
 //   CB_NATIVE_OPTIONS=log only log what the Options screen holds
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "cfg.h"
 #include "dkcr_offsets.h"
 #include "host.h"
+#include "options_tour.h"
 #include "settings.h"
-#include "ui_text.h"
 
 #define PC_OPTIONS_LABEL "PC OPTIONS"   // working label ("PC Options" or "Recomp options")
 #define VIBRATION_LABEL "VIBRATION"     // the game's "HD RUMBLE" plank, renamed
@@ -72,6 +71,8 @@
 #define FN_LOCAL_SCALE (dkcr_off()->fn_local_scale)          // Transform.get_localScale_Injected(out Vector3)
 #define FN_ANCHORED_POS (dkcr_off()->fn_anchored_pos)         // RectTransform.get_anchoredPosition_Injected(out Vector2)
 #define FN_SET_ANCHORED_POS (dkcr_off()->fn_set_anchored_pos)     // RectTransform.set_anchoredPosition_Injected(ref Vector2)
+#define FN_SIZE_DELTA (dkcr_off()->fn_size_delta)           // RectTransform.get_sizeDelta_Injected(out Vector2)
+#define FN_SET_SIZE_DELTA (dkcr_off()->fn_set_size_delta)       // RectTransform.set_sizeDelta_Injected(ref Vector2)
 #define FN_IN_CHILDREN (dkcr_off()->fn_in_children)          // Component.GetComponentInChildren(Type, bool includeInactive)
 #define FN_TYPE_FROM_HANDLE (dkcr_off()->fn_type_from_handle)     // Type.GetTypeFromHandle(RuntimeTypeHandle)
 #define FN_ALLOC_STRING (dkcr_off()->fn_alloc_string)         // String.FastAllocateString(int)
@@ -97,7 +98,8 @@
 static uint64_t g_main;
 static void store_ptr(uint64_t addr, uint64_t value);
 static int g_mode;   // 0 off, 1 rows, 2 log only
-static __thread int g_in_init;
+static __thread int g_in_init;   // the game's body runs under a hook of ours (Initialize, Activate)
+static __thread int g_opening;   // a plank's handler runs for a panel of ours (open_as)
 
 static uint64_t call(Cpu *c, uint64_t off, int n, uint64_t a0, uint64_t a1, uint64_t a2) {
     return rt_call(c, g_main + off, n + 1, a0, a1, a2, 0ull);   // n managed arguments, then MethodInfo* = 0
@@ -203,16 +205,18 @@ static void vec_out(Cpu *c, uint64_t fn, uint64_t obj, float out[3]) {
     c->sp += 64;
 }
 
-static void set_anchored(Cpu *c, uint64_t rect, float x, float y) {
+static void vec2_in(Cpu *c, uint64_t fn, uint64_t rect, float x, float y) {
     c->sp -= 64;
     uint64_t at = c->sp + 16;
     uint32_t ux, uy;
     memcpy(&ux, &x, 4), memcpy(&uy, &y, 4);
     ST32(at, ux), ST32(at + 4, uy);
     uint64_t self = native_self(rect);
-    if (self) call(c, FN_SET_ANCHORED_POS, 1, self, at, 0);
+    if (self) call(c, fn, 1, self, at, 0);
     c->sp += 64;
 }
+
+static void set_anchored(Cpu *c, uint64_t rect, float x, float y) { vec2_in(c, FN_SET_ANCHORED_POS, rect, x, y); }
 
 static void describe_children(Cpu *c, uint64_t parent) {
     char name[128];
@@ -238,11 +242,13 @@ static void dump_tree(Cpu *c, uint64_t t, int depth) {
     uint64_t lt = call(c, FN_GET_COMPONENT, 1, t, g_lt_type, 0), tmp = call(c, FN_GET_COMPONENT, 1, t, g_tmp_type, 0);
     label_text(c, lt, text, sizeof text);
     if (ok_ptr(tmp)) str_text(call(c, FN_TMP_GET_TEXT, 0, tmp, 0, 0), tt, sizeof tt);
-    float ap[3];
+    float ap[3], sz[3] = {0}, sc[3];
     vec_out(c, FN_ANCHORED_POS, t, ap);
+    vec_out(c, FN_LOCAL_SCALE, t, sc);
+    if (FN_SIZE_DELTA) vec_out(c, FN_SIZE_DELTA, t, sz);
     uint64_t go = call(c, FN_GET_GAMEOBJECT, 0, t, 0, 0);
-    rt_log("options: %*s'%s' active %d at (%.0f, %.0f)%s%s%s%s%s%s", depth * 2, "", str_text(call(c, FN_GET_NAME, 0, t, 0, 0), name, sizeof name),
-           (int)(call(c, FN_ACTIVE_SELF, 0, go, 0, 0) & 1), ap[0], ap[1], ok_ptr(lt) ? " label " : "", ok_ptr(lt) ? class_name(lt) : "",
+    rt_log("options: %*s'%s' active %d at (%.0f, %.0f) size (%.0f, %.0f) scale (%.2f, %.2f)%s%s%s%s%s%s", depth * 2, "", str_text(call(c, FN_GET_NAME, 0, t, 0, 0), name, sizeof name),
+           (int)(call(c, FN_ACTIVE_SELF, 0, go, 0, 0) & 1), ap[0], ap[1], sz[0], sz[1], sc[0], sc[1], ok_ptr(lt) ? " label " : "", ok_ptr(lt) ? class_name(lt) : "",
            ok_ptr(lt) ? " " : "", ok_ptr(lt) ? text : "", ok_ptr(tmp) ? " text " : "", ok_ptr(tmp) ? tt : "");
     int k = depth < 5 ? (int)call(c, FN_CHILD_COUNT, 0, t, 0, 0) : 0;
     for (int j = 0; j < k && j < 16; j++) dump_tree(c, call(c, FN_GET_CHILD, 1, t, (uint64_t)j, 0), depth + 1);
@@ -285,16 +291,9 @@ static void describe(Cpu *c, uint64_t ctrl) {
 #define OFF_OPT_ACT_CONTROLS (dkcr_off()->off_opt_act_controls)    // OptionsUIController.ActivateControlsPanel()
 #define OFF_OPT_ACT_PAIRING (dkcr_off()->off_opt_act_pairing)     // OptionsUIController.ActivatePairingPanel() (the Controls plank)
 
-#define ROWS 4
-#define CATS 4
-// The categories and their rows (settings.c keys), at most ROWS each: a cloned Audio page holds four. Iteration 1,
-// for review.
-static const struct { const char *title; const char *keys[ROWS]; } cats[CATS] = {
-    {"DISPLAY", {"video.display_mode", "video.refresh", "video.vsync", "video.perf_overlay"}},
-    {"GRAPHICS", {"video.render_resolution", "video.upscaler", "video.sharpness", "video.aspect"}},
-    {"CONTROLS", {"controls.pad_layout", "controls.rumble_strength", "controls.stick_deadzone", "controls.rumble_triggers"}},
-    {"MORE", {"video.anisotropy", "sound.volume", "interface.menu_language", "controls.rumble_curve"}},
-};
+#define ROWS SETTINGS_PAGE_ROWS   // a cloned Audio page holds four
+#define CATS SETTINGS_PAGES
+#define PLANK_LETTERS 11          // what fits between a row's arrows (place_row)
 
 typedef struct {
     uint64_t ctrl, panels, opt_panel, plank;   // the game's controller, its panels controller and options panel; our plank
@@ -353,37 +352,27 @@ static uint64_t clone_panel(Cpu *c, uint64_t panel, const char *name) {
     return clone;
 }
 
-static const char *en(UiTextId id) { return ui_text_in("en", id); }
-
-static void row_value(const SettingRow *r, char *out, size_t cap) {
-    if (r->kind == SETTING_RANGE) {
-        snprintf(out, cap, "%g%s", cfg_double(r->cfg), r->unit);
-        return;
-    }
-    const SettingOption *o = settings_current(r);
-    const char *sh = o ? settings_short_value(r, o) : NULL;
-    if (sh) snprintf(out, cap, "%s", sh);
-    else if (!o) snprintf(out, cap, "%s", cfg_value(r->cfg));
-    else if (o->text == SETTING_LITERAL) snprintf(out, cap, "%s", o->value);   // literal labels use a sign the game's
-                                                                                // font lacks (x for U+00D7)
-    else snprintf(out, cap, "%s", en(o->text));
-}
-
 static void set_tmp(Cpu *c, uint64_t tmp, const char *text) {
     uint64_t s = ok_ptr(tmp) ? new_string(c, text) : 0;
     if (s) call(c, FN_TMP_SET_TEXT, 1, tmp, s, 0);
 }
 
+static void fill_row(Cpu *c, Ctx *x, int i) {
+    const SettingRow *r = settings_page_row(x->cat, i);
+    char v[64];
+    if (!r || !ok_ptr(x->rows[i])) return;
+    set_label(c, label_of(c, x->rows[i]), settings_short_label(r));
+    settings_plank_value(r, PLANK_LETTERS, v, sizeof v);
+    set_tmp(c, x->values[i], v);
+}
+
 static void fill_page(Cpu *c, Ctx *x) {
-    set_label(c, x->page_title, cats[x->cat].title);
+    set_label(c, x->page_title, settings_page_title(x->cat));
     for (int i = 0; i < ROWS; i++) {
-        const SettingRow *r = cats[x->cat].keys[i] ? settings_find(cats[x->cat].keys[i]) : NULL;
-        char v[64];
-        if (!r || !ok_ptr(x->rows[i])) continue;
-        const char *test = i == 0 ? getenv("CB_NATIVE_TEST_LABEL") : NULL;   // a glyph test ("RESOLUCIÓN")
-        set_label(c, label_of(c, x->rows[i]), test && *test ? test : settings_short_label(r));
-        row_value(r, v, sizeof v);
-        set_tmp(c, x->values[i], v);
+        if (!ok_ptr(x->rows[i])) continue;
+        uint64_t go = call(c, FN_GET_GAMEOBJECT, 0, x->rows[i], 0, 0);
+        call(c, FN_SET_ACTIVE, 1, go, settings_page_row(x->cat, i) != NULL, 0);
+        fill_row(c, x, i);
     }
 }
 
@@ -401,6 +390,33 @@ static uint64_t independent(uint64_t panel, uint32_t action) {
         if (ok_ptr(b) && LD32(b + IND_ACTION) == action) return b;
     }
     return 0;
+}
+
+// A row of ours: the Audio page's plank (600 wide) made wider, its label and value apart and with room for whole words.
+#define ROW_WIDER 1.65f
+static void place_row(Cpu *c, uint64_t row) {
+    static const struct { const char *path; float x, w; } parts[] = {   // w 0: the size stays
+        {"ButtonGraphics/ButtonText", -240, 440}, {"ButtonGraphics/OnSelectedText", -240, 440},
+        {"ButtonGraphics/Left", 32, 0}, {"ButtonGraphics/ValueTxt", 240, 300}, {"ButtonGraphics/Right", 448, 0},
+        {"Effects/motionlines03_lite", 455, 0}, {"Effects/motionlines03_lite (01)", -455, 0},
+        {"Effects/motionlines03_lite (02)", 415, 0}, {"Effects/motionlines03_lite (03)", -415, 0},
+    };
+    static const char *const planks[] = {"ButtonGraphics", "ButtonGraphics/SelectionHighlight", "Effects/fe_boardglow.GPSM"};
+    float at[3], size[3];
+    for (size_t i = 0; i < sizeof planks / sizeof *planks; i++) {
+        uint64_t t = find(c, row, planks[i]);
+        if (!t) continue;
+        vec_out(c, FN_SIZE_DELTA, t, size);   // 0: stretched with its parent
+        if (size[0] > 1) vec2_in(c, FN_SET_SIZE_DELTA, t, size[0] * ROW_WIDER, size[1]);
+    }
+    for (size_t i = 0; i < sizeof parts / sizeof *parts; i++) {
+        uint64_t t = find(c, row, parts[i].path);
+        if (!t) continue;
+        vec_out(c, FN_ANCHORED_POS, t, at);
+        set_anchored(c, t, parts[i].x, at[1]);
+        vec_out(c, FN_SIZE_DELTA, t, size);
+        if (parts[i].w > 0) vec2_in(c, FN_SET_SIZE_DELTA, t, parts[i].w, size[1]);
+    }
 }
 
 static void build(Cpu *c, Ctx *x) {
@@ -429,7 +445,7 @@ static void build(Cpu *c, Ctx *x) {
         uint64_t first = button_at(x->cat_panel, 0), click = call(c, FN_GET_ON_CLICK, 0, first, 0, 0);
         for (uint32_t i = 0; i < CATS && i < count_of(x->cat_panel); i++) {
             uint64_t b = button_at(x->cat_panel, i);
-            set_label(c, label_of(c, b), cats[i].title);
+            set_label(c, label_of(c, b), settings_page_title((int)i));
             if (i && ok_ptr(click)) {
                 call(c, FN_SET_ON_CLICK, 1, b, click, 0);
                 store_ptr(b + BUTTON_ON_SELECT, LD64(first + BUTTON_ON_SELECT));
@@ -441,9 +457,11 @@ static void build(Cpu *c, Ctx *x) {
     x->page = clone_panel(c, LD64(x->ctrl + OPT_AUDIO_PANEL), "CB_PcOptionsPage");
     if (x->page) {
         x->page_title = label_of(c, find(c, x->page, "Options/OptionsTxt"));
+        if (getenv("CB_NATIVE_OPTIONS_TRACE")) dump_tree(c, tr(c, x->page), 0);
         for (int i = (int)count_of(x->page); i < ROWS; i++) x->extra[i] = add_button(c, x->page, button_at(x->page, 0), "CB_Row");
         for (uint32_t i = 0; i < ROWS && i < count_of(x->page); i++) {
             x->rows[i] = button_at(x->page, i);
+            place_row(c, x->rows[i]);
             uint64_t vt = find(c, x->rows[i], "ButtonGraphics/ValueTxt");
             x->values[i] = vt ? call(c, FN_GET_COMPONENT, 1, vt, g_tmp_type, 0) : 0;
         }
@@ -512,27 +530,11 @@ static int register_panel(Cpu *c, uint64_t panels, uint64_t panel) {
 // One step of the selected row by dir (+1 / -1), saved at once.
 static void step_row(Cpu *c, Ctx *x, int dir) {
     int i = selected(c, x->page);
-    const SettingRow *r = i >= 0 && i < ROWS && cats[x->cat].keys[i] ? settings_find(cats[x->cat].keys[i]) : NULL;
-    if (!r || r->unavailable != SETTING_LITERAL) return;
-    char v[64];
-    if (r->kind == SETTING_RANGE) {
-        double d = cfg_double(r->cfg) + dir * r->step;
-        d = d < r->lo ? r->lo : d > r->hi ? r->hi : d;
-        snprintf(v, sizeof v, "%g", d);
-        settings_set(r, v);
-    } else {
-        const SettingOption *cur = settings_current(r);
-        int k = cur ? (int)(cur - r->opts) : 0;
-        for (int j = k + dir; j >= 0 && j < r->n_opts; j += dir)
-            if (r->opts[j].unavailable == SETTING_LITERAL) {
-                settings_set(r, r->opts[j].value);
-                break;
-            }
-    }
-    cfg_save();
-    row_value(r, v, sizeof v);
-    set_tmp(c, x->values[i], v);
-    rt_log("options: %s = %s", r->key, v);
+    const SettingRow *r = i >= 0 && i < ROWS ? settings_page_row(x->cat, i) : NULL;
+    if (!r || !settings_step(r, dir)) return;
+    fill_row(c, x, i);
+    // the planks have no room for a note and the game's font no star: the page's title says it
+    set_label(c, x->page_title, settings_needs_restart(r) ? "AFTER RESTART" : settings_page_title(x->cat));
 }
 
 // The game's handler of a plank, run with one of the controller's panel fields pointing at our panel: the game opens it
@@ -541,10 +543,18 @@ static void open_as(Cpu *c, Ctx *x, uint64_t handler, uint64_t field, uint64_t p
     if (!register_panel(c, x->panels, panel)) return;
     uint64_t was = LD64(x->ctrl + field);
     store_ptr(x->ctrl + field, panel);
-    g_in_init = 1;
+    g_opening = 1;
     rt_call(c, g_main + handler, 2, x->ctrl, 0ull);
-    g_in_init = 0;
+    g_opening = 0;
     store_ptr(x->ctrl + field, was);
+}
+
+static void open_categories(Cpu *c, Ctx *x) { open_as(c, x, OFF_OPT_ACT_RUMBLE, OPT_RUMBLE_PANEL, x->cat_panel); }
+
+static void open_category(Cpu *c, Ctx *x, int i) {
+    x->cat = i;
+    fill_page(c, x);
+    open_as(c, x, OFF_OPT_ACT_AUDIO, OPT_AUDIO_PANEL, x->page);
 }
 
 // The plank clicks: our plank on the game's options panel (a clone of its Vibration plank: ActivateRumblePanel) opens
@@ -562,7 +572,7 @@ static int regs_back(Cpu *c, const Regs *r) {
 }
 
 static int hook_plank(Cpu *c, void *arg) {
-    if (g_in_init) return 0;
+    if (g_opening) return 0;
     Ctx *x = ctx_of(c->x[0]);
     uint64_t off = (uint64_t)(uintptr_t)arg;
     int i;
@@ -570,11 +580,9 @@ static int hook_plank(Cpu *c, void *arg) {
     Regs saved;
     regs_save(c, &saved);
     if (active(x->cat_panel) && (i = selected(c, x->cat_panel)) >= 0 && i < CATS) {
-        x->cat = i;
-        fill_page(c, x);
-        open_as(c, x, OFF_OPT_ACT_AUDIO, OPT_AUDIO_PANEL, x->page);
+        open_category(c, x, i);
     } else if (active(x->opt_panel) && call(c, FN_NAV_CURRENT, 0, x->opt_panel, 0, 0) == x->plank) {
-        open_as(c, x, OFF_OPT_ACT_RUMBLE, OPT_RUMBLE_PANEL, x->cat_panel);
+        open_categories(c, x);
     } else {
         return regs_back(c, &saved);
     }
@@ -612,7 +620,7 @@ static int hook_nav_activate(Cpu *c, void *arg) {
         else if (self == x->cat_panel) show[n++] = x->cat_extra;
         else if (self == x->page)
             for (int i = 0; i < ROWS; i++)
-                if (x->extra[i]) show[n++] = x->extra[i];
+                if (x->extra[i] && settings_page_row(x->cat, i)) show[n++] = x->extra[i];
     }
     if (!n) return 0;
     g_in_init = 1;
@@ -699,9 +707,92 @@ static int hook_activate_options(Cpu *c, void *arg) {
     return regs_back(c, &saved);
 }
 
+// ---- CB_OPTIONS_TOUR (options_tour.h)
+static volatile uint64_t g_frame;   // the last frame presented
+
+// Whether a panel is up and its planks have stood still for half a second of frames.
+static int at_rest(Cpu *c, uint64_t panel) {
+    static uint64_t of;
+    static double was;
+    static int still;
+    double sum = 0;
+    if (!active(panel)) { of = 0; return 0; }
+    for (uint32_t i = 0; i < count_of(panel); i++) {
+        uint64_t t = tr(c, button_at(panel, i));
+        for (int up = 0; ok_ptr(t) && up < 4; up++, t = call(c, FN_GET_PARENT, 0, t, 0, 0)) {
+            float at[3], scale[3];
+            vec_out(c, FN_LOCAL_POS, t, at);
+            vec_out(c, FN_LOCAL_SCALE, t, scale);
+            sum += at[0] + 3.0 * at[1] + 100.0 * scale[0] + 1000.0 * i;
+        }
+    }
+    if (of != panel || sum != was) of = panel, was = sum, still = 0;
+    return ++still > 30;
+}
+
+// The input source a menu was opened with is kept by its UIPanelsController (+0x50), which hands it to each panel it
+// opens; the tour, which presses nothing, gives it the Options page's own (IndependentButtonController +0xA0).
+#define PANELS_SOURCE 0x50
+#define IND_SOURCE 0xA0
+static void lend_source(Ctx *x) {
+    uint64_t back = independent(x->opt_panel, UI_ACTION_CANCEL);
+    if (back && !LD64(x->panels + PANELS_SOURCE)) store_ptr(x->panels + PANELS_SOURCE, LD64(back + IND_SOURCE));
+}
+
+// The title's controller opens the Options, our categories and each of their pages in turn.
+static void tour(Cpu *c) {
+    static enum { T_OPTIONS, T_CATEGORIES, T_PAGE, T_BACK, T_END } step;
+    static int cat;
+    static const char *const names[CATS] = {"page-1", "page-2", "page-3", "page-4"};
+    Ctx *x = &g_ctx[0];
+    switch (step) {
+    case T_OPTIONS:
+        if (!active(x->opt_panel)) {
+            // the title is up once its "Press L + R" shows
+            uint64_t top = tr(c, x->ctrl), up;
+            while (ok_ptr(up = call(c, FN_GET_PARENT, 0, top, 0, 0))) top = up;
+            uint64_t press = find(c, top, "InitMainMenu/Press/Text (TMP)");
+            if (press && call(c, FN_ACTIVE_SELF, 0, call(c, FN_GET_GAMEOBJECT, 0, press, 0, 0), 0, 0) & 1) {
+                call(c, OFF_OPT_ACT_OPTIONS, 0, x->ctrl, 0, 0);
+                uint64_t title = find(c, top, "InitMainMenu");   // the prompt goes when a player opens a menu
+                call(c, FN_SET_ACTIVE, 1, call(c, FN_GET_GAMEOBJECT, 0, title, 0, 0), 0, 0);
+            }
+        } else if (at_rest(c, x->opt_panel) && options_tour_shot("options"))
+            lend_source(x), open_categories(c, x), step = T_CATEGORIES;
+        return;
+    case T_CATEGORIES:
+        if (at_rest(c, x->cat_panel) && options_tour_shot("categories")) open_category(c, x, cat = 0), step = T_PAGE;
+        return;
+    case T_PAGE:
+        if (at_rest(c, x->page) && options_tour_shot(names[cat])) call(c, OFF_NAV_DEACTIVATE_PANEL, 0, x->page, 0, 0), step = T_BACK;
+        return;
+    case T_BACK:
+        if (!at_rest(c, x->cat_panel)) return;
+        if (++cat < CATS) open_category(c, x, cat), step = T_PAGE;
+        else options_tour_end(), step = T_END;
+        return;
+    case T_END: return;
+    }
+}
+
+// The game reads its controllers on its main thread, where its methods may be called.
+void dkcr_options_poll(Cpu *c) {
+    static uint64_t seen;
+    static __thread int inside;
+    if (!options_tour() || g_mode != 1 || !g_nctx || inside || g_in_init || g_frame == seen) return;
+    seen = g_frame;
+    inside = 1;
+    Regs saved;
+    regs_save(c, &saved);
+    tour(c);
+    regs_back(c, &saved);
+    inside = 0;
+}
+
 // CB_NATIVE_OPTIONS_TRACE=1: our panels' state and the panel stack twice a second (present thread; memory reads only).
 void dkcr_options_frame(uint64_t frame) {
     static int trace = -1;
+    g_frame = frame;
     if (trace < 0) trace = getenv("CB_NATIVE_OPTIONS_TRACE") != NULL;
     if (g_mode != 1 || !trace || frame % 30) return;
     for (int k = 0; k < g_nctx; k++) {
@@ -723,10 +814,14 @@ void dkcr_options_frame(uint64_t frame) {
 
 void dkcr_options_init(uint64_t main_base) {
     const char *e = getenv("CB_NATIVE_OPTIONS");
-    g_mode = !e ? 0 : !strcmp(e, "1") ? 1 : !strcmp(e, "log") ? 2 : 0;
+    g_mode = !e ? 1 : !strcmp(e, "0") ? 0 : !strcmp(e, "log") ? 2 : 1;
     if (!g_mode || settings_game() != SETTINGS_GAME_DKCR) return;
     if (!dkcr_off_or_null()) {
         rt_log("options: Returns HD version %d has no offset table; the native options screen is off", rt_game_version);
+        return;
+    }
+    if (!FN_SET_SIZE_DELTA) {   // 1.0.0: without it a row has no room for its words
+        rt_log("options: PC OPTIONS in the game's menu needs the game's 1.1.0 update");
         return;
     }
     g_main = main_base;

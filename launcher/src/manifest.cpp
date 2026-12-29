@@ -223,7 +223,7 @@ static bool find_root(const std::string &path, VerifyResult &r) {
     std::string base = p.filename().string();
     if ((base == "exefs" || base == "romfs") && has_both(p.parent_path())) {
         r.root = p.parent_path().string();
-        r.note = "You chose the " + base + " folder; the folder above it holds both exefs and romfs, so that one was checked.";
+        r.note = "This is the " + base + " folder; the folder above it holds both exefs and romfs, so that one was checked.";
         return true;
     }
     // One or two levels down (a folder holding the extracted game's folder).
@@ -330,7 +330,7 @@ static void words(const std::string &game, VerifyResult &r) {
     const Manifest *other = r.other_game.empty() ? nullptr : manifest_get(r.other_game);
     switch (r.kind) {
     case VerifyResult::Ok:
-        r.headline = "Your copy of " + name + " is complete and correct.";
+        r.headline = "The copy of " + name + " is complete and correct.";
         r.explain = "Version " + version + ", every file checked (" + plural((int)(m ? m->files.size() : 0), "file", "files") + ").";
         break;
     case VerifyResult::NotFound:
@@ -341,16 +341,16 @@ static void words(const std::string &game, VerifyResult &r) {
     case VerifyResult::Packed:
         r.headline = name + " could not be read from these packages.";
         r.explain = r.details.empty() ? "They hold another game." : r.details.front();
-        r.hint = "Choose the NSP or XCI of your own copy; its update can lie in the same folder.";
+        r.hint = "Choose the NSP or XCI of the game; its update can lie in the same folder.";
         break;
     case VerifyResult::PackageGone:
         r.headline = fs::path(r.missing_file).filename().string() + " can't be found.";
-        r.explain = "The game is read from your own file, which was in " + fs::path(r.missing_file).parent_path().string() + ".";
+        r.explain = "The game is read from the added file, which was in " + fs::path(r.missing_file).parent_path().string() + ".";
         r.hint = "Connect its drive, or choose where the file is now.";
         break;
     case VerifyResult::NotExtracted:
         r.headline = "This folder doesn't contain an extracted game.";
-        r.explain = "A copy is your own NSP or XCI, or one folder with two folders inside it: exefs and romfs.";
+        r.explain = "A copy is an NSP or XCI, or one folder with two folders inside it: exefs and romfs.";
         r.hint = "Choose the NSP or XCI, or the folder that holds both exefs and romfs.";
         break;
     case VerifyResult::OtherGame:
@@ -384,23 +384,23 @@ static void words(const std::string &game, VerifyResult &r) {
         }
         break;
     case VerifyResult::MissingFiles:
-        r.headline = plural(r.missing, "file is", "files are") + " missing from your copy.";
+        r.headline = plural(r.missing, "file is", "files are") + " missing from the copy.";
         r.explain = "Without them the game can't start, or would stop later.";
-        r.hint = "Extract the game again, or copy the whole folder again if you moved it.";
+        r.hint = "Extract the game again, or copy the whole folder again if it was moved.";
         break;
     case VerifyResult::DamagedFiles:
-        r.headline = plural(r.damaged, "file in your copy is", "files in your copy are") + " damaged.";
+        r.headline = plural(r.damaged, "file in the copy is", "files in the copy are") + " damaged.";
         r.explain = "They differ from the original game files: a copy that stopped halfway, or a failing disk or SD card.";
-        r.hint = "Extract the game again, or copy the whole folder again if you moved it.";
+        r.hint = "Extract the game again, or copy the whole folder again if it was moved.";
         break;
     case VerifyResult::ReadError:
         r.headline = "Some files could not be read.";
-        r.explain = "The disk or SD card returned an error, or the files are not readable by your user.";
+        r.explain = "The disk or SD card returned an error, or the files are not readable by this user.";
         r.hint = "Check the drive and try again.";
         break;
     case VerifyResult::Cancelled:
         r.headline = "The check was stopped.";
-        r.hint = "Check the copy again when you are ready.";
+        r.hint = "Check the copy again when ready.";
         break;
     }
 }

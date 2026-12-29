@@ -36,6 +36,8 @@ straight from the player's own packages, so no extracted copy of 7 to 13 GB has 
 | Donkey Kong Country Returns HD | 1.0.0; 1.1.0 | US | `01009D901BC56000` |
 | Donkey Kong Country: Tropical Freeze | 1.0.0; 1.0.2 | US | `0100C1F0051B6000` |
 
+Play Returns HD with its 1.1.0 update: co-op is broken in 1.0.0, and the options in the game's own menu need 1.1.0.
+
 Other regions usually ship the same files on Switch; the launcher checks your copy and tells you if it matches.
 
 **A computer to build it on:**
@@ -60,7 +62,7 @@ OpenH264 Video Codec provided by Cisco Systems, Inc. [Licence](core/tools/openh2
 ## Install
 
 1. Download the AppImage from [Releases](https://github.com/zWalt01/Country-Box/releases) and make it executable.
-2. Open it, choose **Add your copy**, and choose your `.nsp` or `.xci`, or your game folder. An update's `.nsp` in the same folder is found by itself.
+2. Open it, choose **Add a copy**, and choose your `.nsp` or `.xci`, or your game folder. An update's `.nsp` in the same folder is found by itself.
 3. Press **PREPARE** — about 9 minutes for *Returns HD* and 2½ for *Tropical Freeze* on an 8-core PC, once.
 4. Press **PLAY**.
 
