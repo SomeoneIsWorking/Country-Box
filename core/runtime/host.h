@@ -339,7 +339,6 @@ void dktf_options_init(uint64_t main_base);                // Country-Box: dktf_
 void dkcr_options_frame(uint64_t frame);                   // Country-Box: dkcr_options.c, every present
 int dkcr_tools_frame(uint64_t frame);                      // Country-Box: every present; 1 ends the run (warped level done)
 void dkcr_tools_finish(const char *why);                   // Country-Box: before a --seconds exit, the level report                                        // boot.c
-extern void (*volatile g_input_bot)(uint64_t *buttons, int32_t lstick[2]);   // Country-Box: input_sdl.c, generated input
 void input_script_end(void);                               // Country-Box: input_sdl.c, drops the rest of MP4_INPUT_SCRIPT
 const char *rt_spike_shot(void);                           // Country-Box: this present's spike shot path (CB_SPIKE_SHOTS), or NULL
 int rt_spike_diag_on(void);                                // Country-Box: CB_SPIKE_DIAG=1 (spike_diag.c)

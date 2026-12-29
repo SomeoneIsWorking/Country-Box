@@ -1,6 +1,6 @@
-# Level sweep — Returns HD
+# Warp and level measurement — Returns HD
 
-A tool for loading any level directly and measuring the whole game without playing it by hand. It serves two purposes: finding what fails to load or looks wrong, and measuring in **milliseconds** what to expect on the Steam Deck (frame time and CPU per thread).
+A level can be loaded in place of the first one the map launches and measured in **milliseconds** (frame time and CPU per thread). Nothing here presses buttons or walks a level by script.
 
 ## Parts
 
@@ -8,7 +8,6 @@ A tool for loading any level directly and measuring the whole game without playi
 |---|---|
 | `core/runtime/dkcr_tools.c` | Warp, level table, launch mode and per-level measurement (`CB_*` variables) |
 | `core/runtime/rt_base.c` `rt_entry_hook_set` | Hooks at the entry of lifted functions (`FN_ENTER`); the hook can return through the function |
-| `core/tools/sweep.py` | Runs one process per level and writes `report.md` / `report.csv` outside the repo |
 
 ## How the game starts a level (*measured* on the code of `main`, v0)
 
@@ -31,33 +30,11 @@ Hooks have a per-address filter: `FN_ENTER` reads one byte of `g_fnhook` (index 
 ## Usage
 
 ```sh
-# one level by hand (from the build folder; the save must have Game 1)
-CB_WARP=l03_jungle_rambi CB_LAUNCH_MODE=superguide MP4_INPUT_SCRIPT=menus.txt ./country-box --seconds 400
-
-# sweep
-core/tools/sweep.py --build <build dir> --out <output dir> \
-    [--levels 12,14,minecart] [--mode superguide|normal|timeattack] [--seconds 480]
+# from the build folder; the level is the first one launched from the map
+CB_WARP=l03_jungle_rambi CB_LAUNCH_MODE=superguide ./country-box --seconds 400
 ```
 
 Variables: `CB_WARP=<WorldID|part of the name|list>`, `CB_LAUNCH_MODE`, `CB_WARP_EXIT=0` (continue after the level), `CB_WARP_TRACE=1` (game clock every second), `CB_INVINCIBLE=1` (no effect seen: the retail build does not read `CheatsData`), `CB_ALLOW_PTRACE=1` (allows `eu-stack -p` to sample threads).
-
-### Keeping a long run alive
-
-A process launched from a session that ends later (e.g. a remote or managed shell, even with `setsid nohup`) can receive SIGTERM when that session goes away: SDL turns it into "window closed" and the level is lost (*measured* on 2026-11-11, twice). A long sweep should run as a user transient unit, outside the launching session's process group (no root needed; it disappears when it finishes):
-
-```sh
-systemd-run --user --collect --unit=cb-sweep --working-directory=<your copy>/country-box/core \
-    --setenv=WAYLAND_DISPLAY=$WAYLAND_DISPLAY --setenv=DISPLAY=$DISPLAY --setenv=XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR \
-    -p StandardOutput=append:<out>/sweep.out -p StandardError=append:<out>/sweep.out \
-    /usr/bin/python3 tools/sweep.py --build <build dir> --out <out> --resume
-systemctl --user status cb-sweep        # follow progress; --resume picks up from the last level with a result
-```
-
-`sweep.py` kills and records a level whose log stops growing for `--stall` s (180), and samples the sensors every second (`telemetry.csv` per level; summary in the sensor table of `report.md`).
-
-## On the Steam Deck
-
-`tools/deck_bundle.sh` puts `sweep.py`, `sweep.sh` and the template save (`profile/`, Game 1) into the bundle. On the Deck: `./run.sh` (checks, boot, title screen), then `./sweep.sh [levels] [menu scale]`. If the Deck reaches the title later than the PC, the menu buttons are scaled (`--menu-scale 1.5`). The Deck's `amdgpu` sensor (Van Gogh) reads the power of the whole APU (*assumed*; to be confirmed with the battery unplugged: `bat_w`).
 
 ## Finding from first use
 

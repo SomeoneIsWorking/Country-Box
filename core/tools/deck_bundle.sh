@@ -11,8 +11,6 @@ mkdir -p "$OUT"
 cp -f "$BUILD/country-box" "$BUILD/mp4_xlate" "$BUILD/mp4_xlate.id" "$BUILD/romfs-index.bin" "$OUT/"
 # the shader and pipeline lists (no game code) the first start prepares from (runtime/shader_prep.c)
 for f in shader-list.bin pipeline-list.bin shader-patches.bin; do if [ -f "$BUILD/$f" ]; then cp -f "$BUILD/$f" "$OUT/"; fi; done
-# the level sweep (tools/sweep.py, --build is the bundle itself) and the save its menus start from (a Game 1 save)
-cp -f tools/sweep.py "$OUT/"
 cp -f tools/cb-job.sh "$OUT/" && chmod +x "$OUT/cb-job.sh"
 if [ -d "$BUILD/profile" ]; then rm -rf "$OUT/profile"; cp -a "$BUILD/profile" "$OUT/profile"; fi
 clang -std=gnu17 -O2 -march=x86-64-v3 -Iruntime tests/platform_check.c runtime/platform/linux.c \
@@ -41,15 +39,5 @@ MP4_SHOTS=w0-60:10 MP4_SHOTS_DIR="$S" ./country-box --seconds 60 --shot "$S/titl
 echo "title: $(grep 'frametime: exit' "$S/title.log")"
 echo "session in $S"
 EOF
-cat > "$OUT/sweep.sh" <<'EOF'
-#!/usr/bin/env bash
-# Country-Box Deck sweep: every level (or the ones named) played by Super Guide, measured in ms per frame and per
-# thread with the APU's watts. Usage: ./sweep.sh [levels, e.g. 12,14,minecart] [menu scale, default 1.0]
-cd "$(dirname "$0")"
-O=sweep-$(date +%Y%m%d-%H%M%S)
-python3 sweep.py --build . --out "$O" ${1:+--levels "$1"} --menu-scale "${2:-1.0}" --resume
-echo "report in $O/report.md"
-EOF
-chmod +x "$OUT/sweep.sh"
 chmod +x "$OUT/run.sh"
 echo "bundle in $OUT ($(du -sh "$OUT" | cut -f1)); on the Deck add exefs/ and romfs/ from the dump next to run.sh"

@@ -274,7 +274,7 @@ static int tf_desired_world_hook(Cpu *c, void *arg) {
             int from = -1;
             for (int k = 0; k < n; k++)
                 if (!memcmp((const void *)(uintptr_t)(u + 8 + (uint64_t)k * 0x50), id, 16)) from = k;
-            // Returns HD's line (tools/sweep.py): the WorldID is the area's index in CUniverseInfo, the hash its GUID's
+            // Returns HD's line: the WorldID is the area's index in CUniverseInfo, the hash its GUID's
             // first word.
             rt_log("warp: the map launched %s (WorldID %d); loading %s (WorldID %d, hash %08x) instead",
                    from >= 0 ? tf_area_name(u + 8 + (uint64_t)from * 0x50) : "?", from, tf_area_name(a), i,
@@ -385,12 +385,9 @@ static int tf_streamed_file_fini_hook(Cpu *c, void *arg) {
 }
 #endif
 
-// CB_TF_BOT (below dktf_tools_init)
-static int tf_bot_on;
-static int tf_prethink_hook(Cpu *c, void *arg);
+// CB_TF_INVINCIBLE (below dktf_tools_init)
 static int tf_invulnerable_hook(Cpu *c, void *arg);
 static int tf_no_damage_hook(Cpu *c, void *arg);
-static void tf_bot_input(uint64_t *b, int32_t ls[2]);
 
 // The byte is set at the entry of NGameModeSetup::setup_primary_gamemode, not at start: the game's constructors (DT_INIT,
 // after this file's init) reset the production flags.
@@ -444,21 +441,15 @@ void dktf_tools_init(void) {
     if (sk && !strcmp(sk, "1"))
         for (int k = 0; k < ldr_count(); k++)
             if (!strcmp(ldr_module(k)->name, "main")) rt_entry_hook_set(ldr_module(k)->base + dktf_off()->movie_continue, tf_movie_skip_hook, NULL);
-    const char *bt = getenv("CB_TF_BOT"), *inv = getenv("CB_TF_INVINCIBLE");
-    tf_bot_on = bt && !strcmp(bt, "1");
-    if (tf_bot_on || (inv && !strcmp(inv, "1")))
+    const char *inv = getenv("CB_TF_INVINCIBLE");
+    if (inv && !strcmp(inv, "1"))
         for (int k = 0; k < ldr_count(); k++)
             if (!strcmp(ldr_module(k)->name, "main")) {
                 uint64_t m = ldr_module(k)->base;
                 rt_entry_hook_set(m + dktf_off()->is_invulnerable, tf_invulnerable_hook, NULL);
                 rt_entry_hook_set(m + dktf_off()->remove_hp, tf_no_damage_hook, NULL);
                 rt_entry_hook_set(m + dktf_off()->apply_kill, tf_no_damage_hook, NULL);
-                if (tf_bot_on) {
-                    rt_entry_hook_set(m + dktf_off()->prethink, tf_prethink_hook, NULL);
-                    g_input_bot = tf_bot_input;
-                }
             }
-    if (tf_bot_on) rt_log("tfbot: on (invincible, hold right, jump/hover, unstick)");
     const char *wp = getenv("CB_TF_WARP");
     if (wp && *wp) {
         tf_warp = wp;
@@ -558,82 +549,14 @@ static int tf_cmpf(const void *a, const void *b) { float x = *(const float *)a, 
 static void tf_measure_frame(uint64_t frame);
 
 
-// ==== CB_TF_BOT=1: a traversal bot for sweeps (Tropical Freeze has no Super Guide data). It holds right and jumps
-// (A held: Funky Mode hovers), and when the player stops advancing it jumps longer, rolls (Y) and backs off. With
-// CB_TF_INVINCIBLE=1 (the bot sets it too) the players take no damage: CPlayer::IsInvulnerable (main+0x2055e0) answers
-// true, CPlayer::RemovePlayerHitPoints (0x1fa714) and CPlayer::ApplyKillDamage (0x1fe3e8, pits and crushes) do nothing.
-// Progress: the first player's translation ([[CPlayer+0x100]+0x80]+0x30, CPlayer::GetTranslation 0x1fabb4), logged as
-// "tfbot:" lines every 5 s and at the end of the run. All offsets: 1.0.0.
-static volatile uint64_t tf_player;
-static double tf_bot_last_pt = -1;
-static uint64_t tf_bot_pt_ns;      // when the play time last advanced
-static float tf_bot_maxx, tf_bot_x0;
-static int tf_bot_have;
-
-static int tf_pos(float *x, float *y) {
-    uint64_t p = tf_player;
-    if (!p) return 0;
-    uint64_t a = *(const uint64_t *)(uintptr_t)(p + 0x100);
-    if (!a) return 0;
-    uint64_t t = *(const uint64_t *)(uintptr_t)(a + 0x80);
-    if (!t) return 0;
-    memcpy(x, (const void *)(uintptr_t)(t + 0x30), 4);
-    memcpy(y, (const void *)(uintptr_t)(t + 0x34), 4);
-    return 1;
-}
-
-static int tf_prethink_hook(Cpu *c, void *arg) {
-    (void)arg;
-    if (!tf_player && c->x[0]) tf_player = c->x[0];
-    return 0;
-}
+// CB_TF_INVINCIBLE=1: the players take no damage: CPlayer::IsInvulnerable (main+0x2055e0) answers true,
+// CPlayer::RemovePlayerHitPoints (0x1fa714) and CPlayer::ApplyKillDamage (0x1fe3e8, pits and crushes) do nothing.
+// Offsets: 1.0.0.
 static int tf_invulnerable_hook(Cpu *c, void *arg) { (void)arg; ret_x(c, 1); return 1; }
 static int tf_no_damage_hook(Cpu *c, void *arg) { (void)c, (void)arg; return 1; }
 
-// Polling thread (input_sdl.c), every input read.
-static void tf_bot_input(uint64_t *b, int32_t ls[2]) {
-    uint64_t now = plat_now_ns();
-    if (!tf_bot_pt_ns || now - tf_bot_pt_ns > 500000000ull) return;   // not playing (loading, cinematic, menus)
-    static uint64_t t_start, t_progress, t_unstick;
-    static float best;
-    float x, y;
-    if (!tf_pos(&x, &y)) return;
-    if (!t_start) t_start = t_progress = now, best = x;
-    if (x > best + 0.3f) best = x, t_progress = now;
-    double since = (double)(now - t_start) / 1e9, stuck = (double)(now - t_progress) / 1e9;
-    int right = 1, jump = fmod(since, 1.0) < 0.5, roll = 0;
-    if (stuck > 1.5) {   // not advancing: longer jumps, a roll now and then
-        jump = fmod(since, 1.4) < 0.9;
-        roll = fmod(since, 2.0) < 0.1;
-    }
-    if (stuck > 6.0) {   // still stuck: back off for a moment, then come again
-        double k = fmod(stuck - 6.0, 4.0);
-        if (k < 0.8) right = 0, ls[0] = -32767;
-    }
-    if (stuck > 30.0 && !t_unstick) t_unstick = now;
-    if (right) ls[0] = 32767;
-    if (jump) *b |= 1ull << B_A;
-    if (roll) *b |= 1ull << B_Y;
-}
-
-static void tf_bot_frame(void) {
-    double pt = tf_play_time();
-    uint64_t now = plat_now_ns();
-    if (pt != tf_bot_last_pt) tf_bot_last_pt = pt, tf_bot_pt_ns = now;
-    float x, y;
-    if (!tf_pos(&x, &y)) return;
-    if (!tf_bot_have) tf_bot_x0 = tf_bot_maxx = x, tf_bot_have = 1;
-    if (x > tf_bot_maxx) tf_bot_maxx = x;
-    static uint64_t last;
-    if (now - last >= 5000000000ull) {
-        last = now;
-        rt_log("tfbot: x %.1f y %.1f, furthest %.1f (%.1f from the start)", x, y, tf_bot_maxx, tf_bot_maxx - tf_bot_x0);
-    }
-}
-
 // Every present: the warped level's run (level_run.c) while one is on, else CB_TF_MEASURE. 1: the run ended.
 int dktf_tools_frame(uint64_t frame) {
-    if (tf_bot_on) tf_bot_frame();
     if (tf_state && level_run_active())
         return level_run_frame(frame, tf_play_time(), !memcmp((const void *)(uintptr_t)(tf_state + 0x14), tf_target, 16), -1,
                                tf_left_for);

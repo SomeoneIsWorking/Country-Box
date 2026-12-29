@@ -766,7 +766,7 @@ PlatChild *plat_child_start(const char *exe, const char *arg, uint32_t *err) {
     }
     // Country-Box: the child (the shader translator, gfx_shader.c) runs below the game: a level's first second
     // translated its new shaders on every core at normal priority, and the game's threads waited 10-47 ms per frame
-    // for a CPU (--sweep spike diagnostic, level 8-K). With a nice value it uses only what the game leaves idle; a
+    // for a CPU (level 8-K). With a nice value it uses only what the game leaves idle; a
     // draw whose shader is late is skipped, not waited for (vk_pipeline.c async builds). CB_XLATE_NICE=<0..19>, 10.
     static int nice_v = -1;
     if (nice_v < 0) {

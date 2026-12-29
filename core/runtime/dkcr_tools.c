@@ -1,4 +1,4 @@
-// Country-Box: test tools for Donkey Kong Country Returns HD (1.0.0), for the level sweep (tools/sweep.py): a level
+// Country-Box: test tools for Donkey Kong Country Returns HD: a level
 // warp, the game's level list, and an invincible player. Off unless their variables are set; each works through entry
 // hooks (rt_base.c rt_entry_hook_set) on the game's own IL2CPP methods and removes them once done, so a measured run
 // pays nothing for them after the warp.

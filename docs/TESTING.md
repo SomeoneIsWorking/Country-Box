@@ -6,7 +6,7 @@ Everything below was measured; the date and the source of each figure is listed.
 
 ## Whole-game sweep, not hand-played (Returns HD, 2026-11-11)
 
-A tool warps directly into each level and lets the game's Super Guide clear it, recording every
+A tool, since removed, warped into each level and let the game's Super Guide clear it, recording every
 frame.
 
 - PC: 81 levels, 782,218 frames, 60 fps average in all of them, 99.966 % under 33.4 ms.

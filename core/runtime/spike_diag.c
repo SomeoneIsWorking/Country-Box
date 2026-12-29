@@ -1,6 +1,6 @@
 // Country-Box: frame-spike diagnosis shared by the games' tools (dkcr_tools.c for Returns HD, ov_dktf.c for Tropical
 // Freeze), moved out of dkcr_tools.c; they decide when a present is measured and whether the player has control, this
-// file says what the threads did. The log lines are those tools/sweep.py parses.
+// file says what the threads did.
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,7 +72,7 @@ int rt_spike_diag_on(void) {
     return on;
 }
 
-// control: 1 the player has control, 0 not (both named in the line, which tools/sweep.py parses), -1 unknown (omitted).
+// control: 1 the player has control, 0 not (both named in the line), -1 unknown (omitted).
 void rt_spike_diag(uint64_t frame, double interval_ms, int control) {
     static Sched cur[SPIKE_TASKS];
     int n = sched_times(cur, SPIKE_TASKS);

@@ -54,7 +54,7 @@
 #define MAX_IMAGES 16
 #define VSYNC_NS 1000000000ull
 #define VSYNC_HZ 60
-// Country-Box: CB_VSYNC_HZ (30..1000, default 60; above the display rate it is a fast-forward for stress sweeps: the game steps a fixed 1/60 s per frame) sets the rate of the vsync events the game waits on and of the present
+// Country-Box: CB_VSYNC_HZ (30..1000, default 60; above the display rate it is a fast-forward for stress runs: the game steps a fixed 1/60 s per frame) sets the rate of the vsync events the game waits on and of the present
 // pacing (nvn_api_obj.c present_period); the tick count stays 60 per second (input scripts, profiler).
 static uint64_t g_vsync_hz;
 uint64_t gfx_vsync_hz(void) {
@@ -68,7 +68,7 @@ uint64_t gfx_vsync_hz(void) {
     }
     return hz;
 }
-// Country-Box: changes the rate while the game runs (game tools switch a sweep to fast-forward once a level plays, so
+// Country-Box: changes the rate while the game runs (game tools switch to fast-forward once a level plays, so
 // menus and loads keep their 60 Hz timing). The vsync thread restarts its schedule at the new rate.
 void gfx_vsync_set_hz(uint64_t hz) {
     if (hz < 30 || hz > 1000) return;

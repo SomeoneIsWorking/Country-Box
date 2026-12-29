@@ -30,7 +30,6 @@ typedef struct {
     uint64_t is_invulnerable;   // CPlayer::IsInvulnerable
     uint64_t remove_hp;   // CPlayer::RemovePlayerHitPoints
     uint64_t apply_kill;   // CPlayer::ApplyKillDamage
-    uint64_t prethink;   // CPlayer::PreThink
     uint64_t universe_info;   // CUniverseInfo::GetAreaInfo
     uint64_t desired_world;   // CGameState::SetDesiredWorldId
     uint64_t eol_results;   // CHUDIOWin::ShowEOLResults
@@ -62,7 +61,6 @@ static const DktfOff dktf_off_100 = {
     .is_invulnerable = 0x2055e0ull,
     .remove_hp = 0x1fa714ull,
     .apply_kill = 0x1fe3e8ull,
-    .prethink = 0x1f88a8ull,
     .universe_info = 0x280d40ull,
     .desired_world = 0x335f4cull,
     .eol_results = 0x33d66cull,
@@ -94,7 +92,6 @@ static const DktfOff dktf_off_102 = {
     .is_invulnerable = 0x205588ull,
     .remove_hp = 0x1fa6bcull,
     .apply_kill = 0x1fe390ull,
-    .prethink = 0x1f8850ull,
     .universe_info = 0x280d14ull,
     .desired_world = 0x335f20ull,
     .eol_results = 0x33d640ull,

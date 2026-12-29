@@ -146,9 +146,6 @@ static void script_load(void) {
 
 // Country-Box: the rest of the script is dropped (dkcr_tools.c, once the warp has the level it was driving the menus
 // to): on a slower machine its last presses landed in the level and made DK jump by himself (Steam Deck, 2026-11-11).
-// Country-Box: a game tool that plays by itself sets this; it runs on the polling thread with the input lock held.
-void (*volatile g_input_bot)(uint64_t *buttons, int32_t lstick[2]);
-
 void input_script_end(void) {
     if (__atomic_exchange_n(&script_n, 0, __ATOMIC_ACQ_REL)) rt_log("input: script ended (the warp has its level)");
 }
@@ -782,7 +779,6 @@ static void poll_merged(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx
         }
     }
     script_apply(&b, sl, sr);
-    if (g_input_bot) g_input_bot(&b, sl);   // Country-Box: a game tool's generated input (ov_dktf.c CB_TF_BOT), ORed in
     rec_apply(b, sl, sr);
     // Minus and Plus held together (gamepad or keys) open or close the menu and never reach the game
     static int combo_held;

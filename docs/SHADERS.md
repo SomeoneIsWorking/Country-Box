@@ -34,7 +34,7 @@ PC (RX 9070 XT, RADV Mesa 26.2.5, 16 threads; `country-box --prepare-shaders` in
 
 ### Sweep with an empty cache (PC, 2026-11-11, *measured*)
 
-A fresh folder with only the binary, the translator, the lists and the profile (`<fresh build dir>`), an empty driver cache of its own; `country-box --prepare-shaders` and then `tools/sweep.py --build <fresh build dir> --out <sweep output dir> --levels 0,13,18,27,48`:
+A fresh folder with only the binary, the translator, the lists and the profile (`<fresh build dir>`), an empty driver cache of its own; `country-box --prepare-shaders` and then levels 0, 13, 18, 27 and 48, measured by a tool since removed:
 
 | level | max translation (ms, "worst frame" lines) | max pipeline | background pipelines | new variants | mean / p99 ms | pipeline/shader waits |
 |---|---|---|---|---|---|---|

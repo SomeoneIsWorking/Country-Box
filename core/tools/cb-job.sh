@@ -3,11 +3,11 @@
 # as a player's would: gamescope, full clocks), it runs the job the PC left in job.env (tools/deck_test.py), writes
 # job.state and exits, and Steam returns to the library. Without job.env it plays the game normally.
 #
-# job.env: KIND=sweep|run|boot|checks  ID=<job id>  LEVELS=<sweep levels>  SECONDS=<limit>  MENU_SCALE=<x>  ENV=<extra env>
+# job.env: KIND=run|boot|checks  ID=<job id>  SECONDS=<limit>  ENV=<extra env>
 cd "$(dirname "$(readlink -f "$0")")"
 JOB=job.env
 if [ ! -f "$JOB" ]; then exec ./country-box; fi
-KIND=; ID=; LEVELS=; SECONDS_=480; MENU_SCALE=1.0; ENV=; SWEEP_ARGS=
+KIND=; ID=; SECONDS_=480; ENV=
 # shellcheck disable=SC1090
 . "./$JOB"
 ID=${ID:-$(date +%Y%m%d-%H%M%S)}
@@ -31,9 +31,6 @@ case "$KIND" in
     ./country-box --boot > "$OUT/boot.log" 2>&1 || rc=$? ;;
   run)   # the title and menus for SECONDS_, with frame times and shots
     env $ENV MP4_SHOTS=w0-${SECONDS_}:10 MP4_SHOTS_DIR="$OUT" ./country-box --seconds "$SECONDS_" > "$OUT/run.log" 2>&1 || rc=$? ;;
-  sweep)
-    env $ENV python3 sweep.py --build . --out "$OUT" ${LEVELS:+--levels "$LEVELS"} --seconds "$SECONDS_" \
-        --menu-scale "$MENU_SCALE" $SWEEP_ARGS > "$OUT/sweep.out" 2>&1 || rc=$? ;;
   *) echo "unknown KIND=$KIND" > "$OUT/error.txt"; rc=2 ;;
 esac
 echo "done $KIND $rc $(date +%s) $OUT" > job.state

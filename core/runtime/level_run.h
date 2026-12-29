@@ -2,7 +2,7 @@
 // ov_dktf.c for Tropical Freeze; moved out of dkcr_tools.c, its log lines unchanged). The game's tools say when the warp
 // sent the game to the level, what the play time is at each present, whether the game is still in the level and
 // whether the player has control, and when the level-clear screen appears; this file measures and prints the
-// "level: ..." lines tools/sweep.py parses, the same for every game.
+// "level: ..." lines, the same for every game.
 //
 // The run starts at the first of 30 presents in a row in which the play time advanced (it stands still while a level
 // loads) and ends at the level-clear screen (2 s of it are left out of the numbers), when the game leaves the level, or

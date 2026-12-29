@@ -505,7 +505,7 @@ static void worker(void *arg) {
         }
         Pending p = m->pending[0];
         memmove(m->pending, m->pending + 1, (size_t)--m->npending * sizeof *m->pending);
-        // Country-Box: CB_SKIP_MOVIES=1 (sweeps): the first input ends the stream, no frame is decoded, so the player
+        // Country-Box: CB_SKIP_MOVIES=1: the first input ends the stream, no frame is decoded, so the player
         // reaches the movie's end at once and the game goes on as after any movie.
         if (skip_movies() && !m->eos_in) {
             m->in_free[m->nin_free++] = p.index;
