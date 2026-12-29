@@ -45,7 +45,7 @@ En Switch, las otras regiones suelen traer los mismos archivos; el launcher revi
 
 ## Instalar
 
-1. Baja el AppImage desde [Releases](https://github.com/zWalt01/Country-Box/releases) y dale permiso de ejecución.
+1. Baja el AppImage desde [Releases](https://github.com/SomeoneIsWorking/Country-Box/releases) y dale permiso de ejecución.
 2. Ábrelo, elige **Add a copy** y señala la carpeta de tu juego.
 3. Pulsa **PREPARE**: unos 9 minutos para *Returns HD* y 2½ para *Tropical Freeze* en una PC de 8 núcleos, una sola vez.
 4. Pulsa **PLAY**.

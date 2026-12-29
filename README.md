@@ -61,7 +61,7 @@ OpenH264 Video Codec provided by Cisco Systems, Inc. [Licence](core/tools/openh2
 
 ## Install
 
-1. Download the AppImage from [Releases](https://github.com/zWalt01/Country-Box/releases) and make it executable.
+1. Download the AppImage from [Releases](https://github.com/SomeoneIsWorking/Country-Box/releases) and make it executable.
 2. Open it, choose **Add a copy**, and choose your `.nsp` or `.xci`, or your game folder. An update's `.nsp` in the same folder is found by itself.
 3. Press **PREPARE** — about 9 minutes for *Returns HD* and 2½ for *Tropical Freeze* on an 8-core PC, once.
 4. Press **PLAY**.

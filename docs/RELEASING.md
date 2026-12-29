@@ -2,6 +2,17 @@
 
 Releases are built and published by GitHub Actions; nothing is built on a maintainer's machine.
 
+This fork's Actions are off, so its releases are made on Linux by hand, and for Linux only:
+
+1. `launcher/appimage/container-build.sh` in an `ubuntu:22.04` container makes the launcher (`/src` the repository, `/out` the
+   result, `SDL_TAG` as in `make_appimage.sh`).
+2. `launcher/repack_appimage.py PREVIOUS.AppImage OUT.AppImage --launcher FILE` puts it, the build kit sources and the package
+   files into the previous release; the compiler kit and the shader translator stay.
+3. `launcher/make_tarball.sh` on the unpacked AppImage makes the tarball; `SHA256SUMS` lists both.
+4. The release is a draft until every file is on it.
+
+The rest of this page is the workflow's way.
+
 1. Bump `VERSION` and add a `## <version> — <date>` section to `CHANGELOG.md` (its text becomes the release notes).
 2. Merge to the default branch.
 3. **Actions → Release → Run workflow.** Tick *draft* to look at the release before it goes public.

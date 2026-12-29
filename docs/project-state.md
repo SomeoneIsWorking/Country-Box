@@ -15,3 +15,4 @@ The two games on the Switch, and upstream Country-Box 1.0.12.
 | S005 | Button pictures of the controller in hand | partial | to be checked in both games; plan 0001 | G002 |
 | S006 | Each game starts from its own entry in the player's launcher | partial | the Ally: issue 0002; `--returns`, `--freeze` or `--title GAME` | G001 |
 | S007 | Resolution follows the window (Auto) | missing | plan 0003 | G002 |
+| S008 | Released packages | partial | Linux AppImage and tarball; no Windows package: it needs a Windows runner and this fork's Actions are off; docs/RELEASING.md | G001 |

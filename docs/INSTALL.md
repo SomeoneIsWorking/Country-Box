@@ -7,7 +7,7 @@ See [../LEGAL.md](../LEGAL.md).
 
 ## With the launcher (recommended)
 
-1. Download the AppImage from [Releases](https://github.com/zWalt01/Country-Box/releases) and make it executable
+1. Download the AppImage from [Releases](https://github.com/SomeoneIsWorking/Country-Box/releases) and make it executable
    (`chmod +x Country-Box-*.AppImage`).
 2. Open it, choose **Add a copy**, and choose your `.nsp` or `.xci`, or the folder that holds `exefs/` and `romfs/`.
 3. Press **PREPARE**. The first time it sets up its own Python modules (about 40 MB download), converts the game's

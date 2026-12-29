@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put this tree's launcher and build kit sources into a released Country-Box AppImage.
+"""Put this tree's launcher, build kit sources and package files into a released Country-Box AppImage.
 
     python3 launcher/repack_appimage.py RELEASE.AppImage OUT.AppImage [--launcher FILE]
 
@@ -32,14 +32,17 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent, prefix='repack-') as tmp:
         tree, image = Path(tmp) / 'AppDir', Path(tmp) / 'image'
-        subprocess.run(['unsquashfs', '-q', '-n', '-o', str(offset), '-d', str(tree), str(release)], check=True)
+        subprocess.run(['unsquashfs', '-q', '-n', '-no-xattrs', '-o', str(offset), '-d', str(tree), str(release)], check=True)
         shutil.copy2(a.launcher, tree / 'usr' / 'bin' / 'country-box-launcher')
+        for file in (ROOT / 'launcher' / 'appimage' / 'AppRun', ROOT / 'launcher' / 'appimage' / 'country-box.desktop',
+                     ROOT / 'recomplauncher.json'):
+            shutil.copy2(file, tree / file.name)
         kit = tree / 'usr' / 'share' / 'country-box' / 'prep'
         old = Path(tmp) / 'old-prep'
         kit.rename(old)
         subprocess.run([sys.executable, str(ROOT / 'launcher' / 'make_prep_payload.py'), str(kit), '--xlate',
                         str(old / 'build' / 'xlate')], check=True)
-        subprocess.run(['mksquashfs', str(tree), str(image), '-root-owned', '-noappend', '-quiet', '-no-progress',
+        subprocess.run(['mksquashfs', str(tree), str(image), '-root-owned', '-noappend', '-no-xattrs', '-quiet', '-no-progress',
                         '-comp', 'zstd'], check=True)
         part = out.with_name(out.name + '.part')
         with part.open('wb') as f, release.open('rb') as head, image.open('rb') as body:
