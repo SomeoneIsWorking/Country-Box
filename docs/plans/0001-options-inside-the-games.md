@@ -18,6 +18,8 @@ they are wanted inside both games.
 
 - Only what a PC game offers, in the games and in the launcher (rule for all ports, 2026-12-29): the renderer's own
   switches are not shown and the port picks their values.
+- Reported by the user on 2026-12-29 from a picture of Returns HD's Display page: the window size is wider than its place
+  and runs through both arrows and the label. Every value has to fit between its arrows.
 
 ## Design
 
