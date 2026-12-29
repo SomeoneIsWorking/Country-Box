@@ -24,7 +24,6 @@
 #include "input_map.h"
 #include "nvn_api.h"
 #include "platform/platform.h"
-#include "savestate.h"
 #include "ui/menu.h"
 #include "vk.h"
 
@@ -57,238 +56,6 @@ static const SDL_GamepadButton pad_sdl[PAD_COUNT] = {
     [PAD_LPADDLE1] = SDL_GAMEPAD_BUTTON_LEFT_PADDLE1, [PAD_RPADDLE1] = SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1,
     [PAD_LPADDLE2] = SDL_GAMEPAD_BUTTON_LEFT_PADDLE2, [PAD_RPADDLE2] = SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2,
 };
-
-// MP4_INPUT_SCRIPT=<file>: lines "<frame> <button> [hold]" or "<frame> LSTICK|RSTICK <x> <y> [hold]", ORed into the real input.
-// Two lines act on the host instead: "<frame> SHOT" writes the shot ring (MP4_SHOT_RING, as the P key does) and
-// "<frame> DUMP" arms a frame dump two presents later (MP4_DUMP=when), for a scripted look at a scene. Country-Box:
-// "<frame> SAVESTATE" and "<frame> LOADSTATE" do what F5 and F6 do (savestate.c), "<frame> LOADOLDER" what the menu's
-// "Load older state" does.
-// <frame> and its hold are 60 Hz ticks of game time since the first present (frame_step_ticks: presents at 60 fps), so
-// the title menus get the presses at the same game time at any frame limit. A line "@<ms> ..." is timed instead: <ms>
-// and its hold are milliseconds of the world clock (frame_step_world_us, display time since the first present), so
-// it lands at the same time at any frame rate; the SYNC lines below keep it there across loads of another length. A timed event shorter than a frame is
-// applied once. In a script with timed lines (a recording) the untimed ones belong before the world clock: they stop
-// when it starts, as the load ends at another tick in each run.
-// A line "SYNC <n>" (written by MP4_INPUT_RECORD) re-anchors the timed lines after it: their times count from the
-// moment the run's virtual pool events (memory.c mem_shadow_events, made at loads) first reach n, not from the first
-// present, so a load that takes another length in the replay does not shift what follows. A line after a SYNC the
-// replay has not reached waits for it.
-// at, hold: ticks, or microseconds of the world clock when timed. sync: the SYNC before the line (0: none).
-typedef struct { uint64_t at, hold; int bit, stick, timed, host; int32_t x, y; int logged; uint32_t sync; char text[48]; } ScriptEv;   // host: 1 SHOT, 2 DUMP, 3 SAVESTATE, 4 LOADSTATE, 5 LOADOLDER
-#define SYNC_MAX 4096
-static int64_t sync_at[SYNC_MAX];   // player: world clock (us) at which the run's pool events reached n, -1 not yet
-static uint32_t sync_seen;          // player: pool events counted so far
-static const struct { const char *name; int bit; } script_buttons[] = {
-    {"A", B_A}, {"B", B_B}, {"X", B_X}, {"Y", B_Y}, {"LCLICK", B_STICK_L}, {"RCLICK", B_STICK_R}, {"L", B_L}, {"R", B_R},
-    {"ZL", B_ZL}, {"ZR", B_ZR}, {"PLUS", B_PLUS}, {"MINUS", B_MINUS}, {"LEFT", B_LEFT}, {"UP", B_UP}, {"RIGHT", B_RIGHT}, {"DOWN", B_DOWN},
-};
-static ScriptEv *script_ev;
-static int script_n, script_state;   // 0 not loaded, 1 loaded
-static int script_mixed;             // the script has timed lines: its untimed ones end where the world clock starts
-
-static void script_load(void) {
-    script_state = 1;
-    const char *path = cfg_get("MP4_INPUT_SCRIPT");
-    if (!path || !*path) return;
-    FILE *f = fopen(path, "r");
-    if (!f) { rt_log("input: cannot open MP4_INPUT_SCRIPT %s", path); return; }
-    char line[256];
-    int cap = 0, ln = 0;
-    uint32_t cur_sync = 0;
-    for (int i = 0; i < SYNC_MAX; i++) sync_at[i] = -1;
-    sync_at[0] = 0;
-    while (fgets(line, sizeof line, f)) {
-        ln++;
-        char *h = strchr(line, '#');
-        if (h) *h = 0;
-        unsigned sn;
-        if (sscanf(line, " SYNC %u", &sn) == 1) {
-            cur_sync = sn < SYNC_MAX ? sn : SYNC_MAX - 1;
-            continue;
-        }
-        char name[32];
-        double at;
-        int off = 0, timed = line[0] == '@';
-        if (sscanf(line + timed, "%lf %31s%n", &at, name, &off) < 2 || at < 0) continue;
-        off += timed;
-        double unit = timed ? 1000.0 : 1.0;   // ms to us, or presents
-        ScriptEv e = {.at = (uint64_t)(at * unit + 0.5), .hold = timed ? 66667 : 4, .bit = -1, .timed = timed,
-                      .sync = timed ? cur_sync : 0};
-        long a, b;
-        double c;
-        if (!strcmp(name, "LSTICK") || !strcmp(name, "RSTICK")) {
-            int n = sscanf(line + off, "%ld %ld %lf", &a, &b, &c);
-            if (n < 2) { rt_log("input: script line %d: %s needs x y [hold]", ln, name); continue; }
-            e.stick = name[0] == 'L' ? 1 : 2; e.x = (int32_t)a; e.y = (int32_t)b;
-            if (n >= 3 && c > 0) e.hold = (uint64_t)(c * unit + 0.5);
-            snprintf(e.text, sizeof e.text, "%s %d %d", name, e.x, e.y);
-        } else if (!strcmp(name, "SHOT") || !strcmp(name, "DUMP") || !strcmp(name, "SAVESTATE") || !strcmp(name, "LOADSTATE") || !strcmp(name, "LOADOLDER")) {
-            e.host = !strcmp(name, "SHOT") ? 1 : !strcmp(name, "DUMP") ? 2 : name[0] == 'S' ? 3 : !strcmp(name, "LOADSTATE") ? 4 : 5;
-            snprintf(e.text, sizeof e.text, "%s", name);
-        } else {
-            for (size_t i = 0; i < sizeof script_buttons / sizeof *script_buttons; i++)
-                if (!strcmp(name, script_buttons[i].name)) e.bit = script_buttons[i].bit;
-            if (e.bit < 0) { rt_log("input: script line %d: unknown button %s", ln, name); continue; }
-            if (sscanf(line + off, "%lf", &c) == 1 && c > 0) e.hold = (uint64_t)(c * unit + 0.5);
-            snprintf(e.text, sizeof e.text, "%s", name);
-        }
-        if (script_n == cap) {
-            cap = cap ? cap * 2 : 32;
-            script_ev = realloc(script_ev, (size_t)cap * sizeof *script_ev);
-            if (!script_ev) { script_n = 0; fclose(f); return; }
-        }
-        script_ev[script_n++] = e;
-        script_mixed |= timed;
-    }
-    fclose(f);
-    rt_log("input: script %s, %d events", path, script_n);
-}
-
-// Country-Box: the rest of the script is dropped (dkcr_tools.c, once the warp has the level it was driving the menus
-// to): on a slower machine its last presses landed in the level and made DK jump by himself (Steam Deck, 2026-11-11).
-void input_script_end(void) {
-    if (__atomic_exchange_n(&script_n, 0, __ATOMIC_ACQ_REL)) rt_log("input: script ended (the warp has its level)");
-}
-
-static void script_apply(uint64_t *b, int32_t sl[2], int32_t sr[2]) {
-    if (!script_state) script_load();
-    if (!script_n) return;
-    uint64_t fr = __atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED), tick = frame_step_ticks();
-    int64_t w = frame_step_world_us();
-    for (uint32_t c = mem_shadow_events(); sync_seen < c && w >= 0;) {   // SYNC points reached since the last apply
-        if (++sync_seen < SYNC_MAX) sync_at[sync_seen] = w;
-        rt_log("input: script sync %u at %.1f ms", sync_seen, w / 1000.0);
-    }
-    for (int i = 0; i < script_n; i++) {
-        ScriptEv *e = &script_ev[i];
-        if (e->timed ? w < 0 : script_mixed && w >= 0) continue;
-        if (e->timed && sync_at[e->sync] < 0) continue;   // its SYNC is not reached yet
-        uint64_t now = e->timed ? (uint64_t)(w - sync_at[e->sync]) : tick;
-        if (now < e->at || (now >= e->at + e->hold && (e->logged || !e->timed))) continue;
-        if (!e->logged) {
-            e->logged = 1;
-            if (e->timed) rt_log("input: script frame %llu at %.1f ms: %s", (unsigned long long)fr, w / 1000.0, e->text);
-            else rt_log("input: script frame %llu tick %llu: %s", (unsigned long long)fr, (unsigned long long)tick, e->text);
-        }
-        if (e->host) {
-            if (e->host == 1) rt_shot_ring_dump();
-            else if (e->host == 3) ss_request_save();   // Country-Box: F5 / F6 (savestate.c)
-            else if (e->host == 4) ss_request_load(0);
-            else if (e->host == 5) ss_request_load(1);
-            else vk_dump_arm(fr + 2);
-            e->at = UINT64_MAX - e->hold;   // once
-        } else if (e->stick) { int32_t *s = e->stick == 1 ? sl : sr; s[0] = e->x; s[1] = e->y; }
-        else *b |= 1ull << e->bit;
-    }
-}
-
-// MP4_INPUT_RECORD=<file>: writes the merged input as MP4_INPUT_SCRIPT lines, one per button press and per stick
-// segment, so a played session replays as a script. A stick segment ends when an axis moves by more than REC_STICK_STEP.
-// An event that begins on the world clock is written timed ("@<ms>", hold in ms), one before it in ticks
-// (frame_step_ticks). When the world clock starts, held buttons and sticks are cut there and go on as timed events.
-enum { REC_STICK_STEP = 2048 };
-static FILE *rec;
-static int rec_state;                // 0 not opened, 1 recording, -1 off
-static uint64_t rec_down[16];        // tick + 1 at which each button went down, 0 while up
-static int64_t rec_down_w[16];       // the world clock then, -1 before it started
-static uint64_t rec_stick_from[2];   // tick + 1 at which the current non-zero stick segment began
-static int64_t rec_stick_w[2];
-static int32_t rec_stick[2][2];
-static int64_t rec_last_w = -1;      // the world clock at the previous apply
-static uint32_t rec_sync;            // the last SYNC written (pool events, memory.c mem_shadow_events)
-static int64_t rec_sync_w;           // the world clock then: timed lines count from it
-
-// "<tick> <what> <hold>" or "@<ms> <what> <hold ms>": from tick from and world clock from_w to now.
-static void rec_line(uint64_t from, int64_t from_w, uint64_t fr, int64_t w, const char *what) {
-    if (from_w >= 0 && w >= from_w)
-        fprintf(rec, "@%.1f %s %.1f\n", (from_w - rec_sync_w) / 1000.0, what, (w > from_w ? w - from_w : 1000) / 1000.0);
-    else
-        fprintf(rec, "%llu %s %llu\n", (unsigned long long)from, what, (unsigned long long)(fr > from ? fr - from : 1));
-}
-
-static void rec_close_stick(int s, uint64_t fr, int64_t w) {
-    if (!rec_stick_from[s]) return;
-    char what[48];
-    snprintf(what, sizeof what, "%s %d %d", s ? "RSTICK" : "LSTICK", rec_stick[s][0], rec_stick[s][1]);
-    rec_line(rec_stick_from[s] - 1, rec_stick_w[s], fr, w, what);
-    rec_stick_from[s] = 0;
-}
-
-static void rec_flush_all(void) {
-    if (rec_state != 1) return;
-    uint64_t fr = frame_step_ticks() + 1;
-    int64_t w = frame_step_world_us();
-    for (int i = 0; i < 16; i++)
-        if (rec_down[i]) { rec_line(rec_down[i] - 1, rec_down_w[i], fr, w, script_buttons[i].name); rec_down[i] = 0; }
-    rec_close_stick(0, fr, w);
-    rec_close_stick(1, fr, w);
-    fflush(rec);
-}
-
-static void rec_apply(uint64_t b, const int32_t sl[2], const int32_t sr[2]) {
-    if (!rec_state) {
-        const char *path = cfg_get("MP4_INPUT_RECORD");   // no default: not recording when unset
-        rec = path && *path ? fopen(path, "w") : NULL;
-        rec_state = rec ? 1 : -1;
-        if (path && *path && !rec) rt_log("input: cannot open MP4_INPUT_RECORD %s", path);
-        if (rec) { fprintf(rec, "# Recorded input (MP4_INPUT_RECORD); frame = 60 Hz ticks of game time, @ms = world clock.\n"); atexit(rec_flush_all);
-                   rt_log("input: recording to %s", path); }
-    }
-    if (rec_state != 1) return;
-    uint64_t fr = frame_step_ticks();
-    int64_t w = frame_step_world_us();
-    int wrote = 0;
-    if (w >= 0 && rec_last_w < 0) {   // the world clock starts: what is held goes on as timed events from @0
-        for (int i = 0; i < 16; i++)
-            if (rec_down[i]) {
-                rec_line(rec_down[i] - 1, -1, fr, -1, script_buttons[i].name);
-                rec_down[i] = fr + 1, rec_down_w[i] = w;
-                wrote = 1;
-            }
-        for (int s = 0; s < 2; s++)
-            if (rec_stick_from[s]) {
-                rec_close_stick(s, fr, -1);
-                rec_stick_from[s] = fr + 1, rec_stick_w[s] = w;
-                wrote = 1;
-            }
-    }
-    rec_last_w = w;
-    uint32_t sc = mem_shadow_events();
-    if (w >= 0 && sc != rec_sync) {   // a load made or finalized pools: what is held is cut here and goes on after the SYNC
-        for (int i = 0; i < 16; i++)
-            if (rec_down[i]) {
-                rec_line(rec_down[i] - 1, rec_down_w[i], fr, w, script_buttons[i].name);
-                rec_down[i] = fr + 1, rec_down_w[i] = w;
-            }
-        for (int s = 0; s < 2; s++)
-            if (rec_stick_from[s]) {
-                rec_close_stick(s, fr, w);
-                rec_stick_from[s] = fr + 1, rec_stick_w[s] = w;
-            }
-        fprintf(rec, "SYNC %u\n", sc);
-        rec_sync = sc, rec_sync_w = w;
-        wrote = 1;
-    }
-    for (int i = 0; i < 16; i++) {
-        int bit = script_buttons[i].bit, down = (b >> bit & 1) != 0;
-        if (down && !rec_down[i]) rec_down[i] = fr + 1, rec_down_w[i] = w;
-        else if (!down && rec_down[i]) {
-            rec_line(rec_down[i] - 1, rec_down_w[i], fr, w, script_buttons[i].name);
-            rec_down[i] = 0;
-            wrote = 1;
-        }
-    }
-    const int32_t *st[2] = {sl, sr};
-    for (int s = 0; s < 2; s++) {
-        int moved = abs(st[s][0] - rec_stick[s][0]) > REC_STICK_STEP || abs(st[s][1] - rec_stick[s][1]) > REC_STICK_STEP ||
-                    ((st[s][0] || st[s][1]) != (rec_stick[s][0] || rec_stick[s][1]));
-        if (!moved) continue;
-        if (rec_stick_from[s]) { rec_close_stick(s, fr, w); wrote = 1; }
-        rec_stick[s][0] = st[s][0]; rec_stick[s][1] = st[s][1];
-        if (st[s][0] || st[s][1]) rec_stick_from[s] = fr + 1, rec_stick_w[s] = w;
-    }
-    if (wrote) fflush(rec);
-}
 
 // SDL scancode of a key id (the one place that knows them), SDL_SCANCODE_UNKNOWN for a mouse button or an id without
 // a key. Scancodes name positions: the default WASD stays where it is on any keyboard layout.
@@ -656,37 +423,6 @@ static void binds_refresh(void) {
     input_map_configure();
 }
 
-// MP4_TEST_PAD=<lx>,<ly>,<rx>,<ry> (test runs): an SDL virtual gamepad whose sticks rest at these raw SDL axis values
-// (-32768..32767, down is +y), attached before the first scan so it is the gamepad the game reads: drift and full
-// deflection go through the same mapping and dead zone as a real pad.
-static void test_pad_attach(void) {
-    static SDL_Joystick *joy;   // kept open: a virtual joystick's axes are set through an open handle
-    const char *e = cfg_get("MP4_TEST_PAD");
-    int v[4];
-    if (!e || !*e) return;
-    if (sscanf(e, "%d,%d,%d,%d", &v[0], &v[1], &v[2], &v[3]) != 4) {
-        rt_log("input: MP4_TEST_PAD=%s is not <lx>,<ly>,<rx>,<ry>; no test gamepad", e);
-        return;
-    }
-    SDL_VirtualJoystickDesc d;
-    SDL_INIT_INTERFACE(&d);
-    d.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-    d.naxes = SDL_GAMEPAD_AXIS_COUNT;
-    d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
-    d.name = "TotK test gamepad";
-    SDL_JoystickID id = SDL_AttachVirtualJoystick(&d);
-    joy = id ? SDL_OpenJoystick(id) : NULL;
-    if (!joy) {
-        rt_log("input: test gamepad not attached (%s)", SDL_GetError());
-        return;
-    }
-    static const SDL_GamepadAxis axes[4] = {SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, SDL_GAMEPAD_AXIS_RIGHTX,
-                                            SDL_GAMEPAD_AXIS_RIGHTY};
-    for (int i = 0; i < 4; i++)
-        SDL_SetJoystickVirtualAxis(joy, axes[i], (Sint16)(v[i] < -32768 ? -32768 : v[i] > 32767 ? 32767 : v[i]));
-    rt_log("input: test gamepad attached, sticks at %d,%d %d,%d", v[0], v[1], v[2], v[3]);
-}
-
 static void start(void) {
     binds_refresh();
     const char *e = cfg_get("MP4_INPUT");
@@ -695,7 +431,6 @@ static void start(void) {
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (!SDL_Init(SDL_INIT_GAMEPAD)) { state = -1; rt_log("input: SDL gamepad init failed (%s), keyboard only", SDL_GetError()); }
     else state = 1;
-    if (state == 1) test_pad_attach();
     if (state == 1) {
         scan_pads();
         if (!pad) rt_log("input: no gamepad (keyboard only until one is connected)");
@@ -778,8 +513,6 @@ static void poll_merged(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx
             pick(&sr[0], &sr[1], k[0], k[1]);
         }
     }
-    script_apply(&b, sl, sr);
-    rec_apply(b, sl, sr);
     // Minus and Plus held together (gamepad or keys) open or close the menu and never reach the game
     static int combo_held;
     int32_t st[4] = {sl[0], sl[1], sr[0], sr[1]};

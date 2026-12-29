@@ -79,7 +79,6 @@ static uint64_t shadow_next, shadow_end;   // virtual pool shadow reservations (
 static uint64_t shadow_lo[64], shadow_hi[64];   // the reservations made, for watched()
 static uint8_t shadow_free[64];               // released by nvnMemoryPoolFinalize, kept for the next pool that fits
 static int nshadow;
-static uint32_t shadow_events;               // reservations and releases (mem_shadow_events: input script sync points)
 static PlatMutex lock = PLAT_MUTEX_INIT;
 static uint64_t heap_size, alias_bytes;
 static uint8_t *alias_pages;        // 1 per mapped 4 KiB page of the alias region
@@ -344,7 +343,6 @@ uint64_t mem_shadow_reserve(uint64_t size) {
             shadow_free[best] = 0;
             plat_mutex_unlock(&lock);
             rt_log("memory: virtual pool shadow %#llx+%#llx (reused)", (unsigned long long)shadow_lo[best], (unsigned long long)size);
-            __atomic_add_fetch(&shadow_events, 1, __ATOMIC_RELAXED);
             return shadow_lo[best];
         }
     plat_mutex_unlock(&lock);
@@ -356,7 +354,6 @@ uint64_t mem_shadow_reserve(uint64_t size) {
             if (nshadow < 64) shadow_lo[nshadow] = at, shadow_hi[nshadow] = at + size, shadow_free[nshadow] = 0, nshadow++;
             plat_mutex_unlock(&lock);
             rt_log("memory: virtual pool shadow %#llx+%#llx", (unsigned long long)at, (unsigned long long)size);
-            __atomic_add_fetch(&shadow_events, 1, __ATOMIC_RELAXED);
             return at;
         }
     return 0;
@@ -383,7 +380,6 @@ void mem_shadow_release(uint64_t addr) {
     }
     plat_mutex_unlock(&lock);
     rt_log("memory: virtual pool shadow %#llx released%s", (unsigned long long)addr, i < nshadow ? " (kept as zero pages)" : "");
-    __atomic_add_fetch(&shadow_events, 1, __ATOMIC_RELAXED);
     if (i == nshadow)   // past the 64 tracked: freed (its Watched entry stays; queries on it then fail as untracked)
         for (int k = 0; k < g_nwatched; k++)
             if (g_watched[k].lo == addr) munmap((void *)(uintptr_t)addr, g_watched[k].hi - g_watched[k].lo);
@@ -400,7 +396,6 @@ int mem_heap_range(uint64_t *lo, uint64_t *hi) {
 
 // Virtual pool creations and finalizations so far: the game makes them at loads, in the same order in every run, so
 // input recordings resynchronise on them (input_win.c, "SYNC <n>" lines).
-uint32_t mem_shadow_events(void) { return __atomic_load_n(&shadow_events, __ATOMIC_RELAXED); }
 
 int mem_is_shadow(uint64_t addr, uint64_t size) {
     for (int i = 0; i < nshadow; i++)

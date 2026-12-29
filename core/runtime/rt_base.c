@@ -17,8 +17,8 @@
 unsigned rt_trace;
 
 // Log file. A game run whose stderr is not a file already (started from Explorer, a shortcut or a console) also
-// writes its log to logs\mp4.log next to mp4.exe, so a player has one to attach to a report; run_game.py and
-// `2> file` keep their own file. Each start moves the earlier logs to mp4.1.log .. mp4.4.log. A file stops at 64 MiB
+// writes its log to logs\mp4.log next to mp4.exe, so a player has one to attach to a report;
+// `2> file` keeps its own file. Each start moves the earlier logs to mp4.1.log .. mp4.4.log. A file stops at 64 MiB
 // (MP4_TRACE can write that much). Lines from before log_open wait in a static buffer: mem_init runs first so that
 // nothing else lands in the guest address space, and an earlier open would put the CRT's heap there.
 #define LOG_KEEP 5

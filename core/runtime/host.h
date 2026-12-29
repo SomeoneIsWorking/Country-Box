@@ -180,7 +180,6 @@ uint64_t mem_shadow_reserve(uint64_t size);               // watched storage bel
                                                            // mapped from CPU-visible pool memory; 0 when none fits
 int mem_shadow_commit(uint64_t addr, uint64_t size);       // commits pages of it (zeroed)
 void mem_shadow_release(uint64_t addr);                    // releases a reservation
-uint32_t mem_shadow_events(void);                       // virtual pool creations + finalizations (input sync points)
 int mem_is_shadow(uint64_t addr, uint64_t size);           // the range lies in one shadow reservation
 int mem_heap_range(uint64_t *lo, uint64_t *hi);            // the committed guest heap; 0 before SetHeapSize
 int mem_dmabuf(uint64_t addr, uint64_t size);   // Country-Box: udmabuf dma-buf of memfd-backed guest memory, -1 refused (memory.c)
@@ -306,7 +305,6 @@ uint64_t frame_step_cap_ns(void);                          // with the real-time
 double frame_step_limit_hz(void);                         // the frame rate the limit gives (overlay); 0 unknown
 int64_t frame_step_world_us(void);                         // game time since the loaded save's first frame, -1 before
                                                            // (MP4_FPS_LIMIT, live)
-uint64_t frame_step_ticks(void);                           // game time since the first present in 60 Hz ticks (input scripts)
 // In-launch A/B measurement: MP4_AB=<seconds> splits the world clock (frame_step_world_us) into blocks of that much
 // game time in the order A B B A (repeated); rt_ab() is 1 in the B blocks, 0 in A blocks, before the world clock and
 // without MP4_AB. rt_knob(name, def) reads the switch
@@ -340,7 +338,6 @@ void dktf_options_init(uint64_t main_base);                // Country-Box: dktf_
 void dkcr_options_frame(uint64_t frame);                   // Country-Box: dkcr_options.c, every present
 int dkcr_tools_frame(uint64_t frame);                      // Country-Box: every present; 1 ends the run (warped level done)
 void dkcr_tools_finish(const char *why);                   // Country-Box: before a --seconds exit, the level report                                        // boot.c
-void input_script_end(void);                               // Country-Box: input_sdl.c, drops the rest of MP4_INPUT_SCRIPT
 const char *rt_spike_shot(void);                           // Country-Box: this present's spike shot path (CB_SPIKE_SHOTS), or NULL
 int rt_spike_diag_on(void);                                // Country-Box: CB_SPIKE_DIAG=1 (spike_diag.c)
 void rt_spike_diag(uint64_t frame, double interval_ms, int control);   // a measured present; control 1/0/-1 unknown

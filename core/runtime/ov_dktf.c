@@ -282,9 +282,6 @@ static int tf_desired_world_hook(Cpu *c, void *arg) {
             memcpy(id, (const void *)(uintptr_t)a, 16);
             memcpy(tf_target, id, 16);
             snprintf(tf_target_name, sizeof tf_target_name, "%s", tf_area_name(a));
-            // CB_WARP_KEEP_SCRIPT=1: the script goes on into the level (scripted menu tests: pause, Options)
-            const char *keep = getenv("CB_WARP_KEEP_SCRIPT");
-            if (!keep || !*keep || !strcmp(keep, "0")) input_script_end();
             level_run_warped(tf_target_name, i, tf_play_time());
             return 0;
         }

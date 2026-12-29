@@ -50,7 +50,7 @@ The dump has `exefs` and `romfs` folders (romfs: 83 files, 7 097 569 430 B). Der
 1. **`--boot` passes**: nnMain up to the first call to `nvnBootstrapLoader` from main (228 SVCs, 9 threads).
 2. **First frame**: title screen (L+R), 58 fps mean over 30 s.
 3. **English title and full 3D scene** (beach, palm trees, DK's cabin).
-4. **Menus with scripted input** (`MP4_INPUT_SCRIPT`): title → controller select → "Play in single player?" → character select → loading → first cutscene.
+4. **Menus**: title → controller select → "Play in single player?" → character select → loading → first cutscene.
 5. **Full opening cutscene** (~150 s, 720p H.264 with B-frames, AAC audio through the SDK) and **loading of 1-1 Mangrove Cove** (the pause screen shows "1-1 MANGROVE COVE"). Current blocker: the 1-1 intro stalls at its second camera shot (see the tracked items).
 
 ### What was needed (each item with its measured cause)

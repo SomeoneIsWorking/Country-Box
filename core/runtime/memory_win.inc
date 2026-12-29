@@ -55,7 +55,6 @@ static uint64_t shadow_next, shadow_end;
 static uint64_t shadow_lo[64], shadow_hi[64];
 static uint8_t shadow_free[64];
 static int nshadow;
-static uint32_t shadow_events;
 
 static uint64_t heap_size, alias_bytes;
 static uint8_t *alias_pages;        // 1 per mapped 4 KiB page of the alias region
@@ -354,7 +353,6 @@ uint64_t mem_shadow_reserve(uint64_t size) {
             shadow_free[best] = 0;
             ReleaseSRWLockExclusive(&lock);
             rt_log("memory: virtual pool shadow %#llx+%#llx (reused)", (unsigned long long)shadow_lo[best], (unsigned long long)size);
-            __atomic_add_fetch(&shadow_events, 1, __ATOMIC_RELAXED);
             return shadow_lo[best];
         }
     ReleaseSRWLockExclusive(&lock);
@@ -366,7 +364,6 @@ uint64_t mem_shadow_reserve(uint64_t size) {
             if (nshadow < 64) shadow_lo[nshadow] = at, shadow_hi[nshadow] = at + size, shadow_free[nshadow] = 0, nshadow++;
             ReleaseSRWLockExclusive(&lock);
             rt_log("memory: virtual pool shadow %#llx+%#llx", (unsigned long long)at, (unsigned long long)size);
-            __atomic_add_fetch(&shadow_events, 1, __ATOMIC_RELAXED);
             return at;
         }
     return 0;
@@ -391,7 +388,6 @@ void mem_shadow_release(uint64_t addr) {
     }
     ReleaseSRWLockExclusive(&lock);
     rt_log("memory: virtual pool shadow %#llx released%s", (unsigned long long)addr, i < nshadow ? " (kept as zero pages)" : "");
-    __atomic_add_fetch(&shadow_events, 1, __ATOMIC_RELAXED);
     if (i == nshadow) VirtualFree((void *)(uintptr_t)addr, 0, MEM_RELEASE);
 }
 
@@ -402,7 +398,6 @@ int mem_heap_range(uint64_t *lo, uint64_t *hi) {
     return *hi > *lo;
 }
 
-uint32_t mem_shadow_events(void) { return __atomic_load_n(&shadow_events, __ATOMIC_RELAXED); }
 
 int mem_is_shadow(uint64_t addr, uint64_t size) {
     for (int i = 0; i < nshadow; i++)

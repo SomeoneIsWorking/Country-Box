@@ -144,8 +144,3 @@ int64_t frame_step_world_us(void) {
     uint64_t first = atomic_load(&first_present_ns), last = atomic_load(&last_present_ns);
     return first && last >= first ? (int64_t)((last - first) / 1000) : -1;
 }
-
-uint64_t frame_step_ticks(void) {
-    int64_t us = frame_step_world_us();
-    return us < 0 ? 0 : (uint64_t)us * 60 / 1000000;
-}

@@ -84,7 +84,7 @@ Performance finding: with userptr imports, precise write tracking (without THP, 
 
 ### Playable milestone (2026-11-11): **level 1-1 with input**
 
-With scripted input (`MP4_INPUT_SCRIPT`, script in the local build directory `<build dir>`), Returns HD on a development PC goes from title to Select Game, Start Game, the intro, the island map (free look, pause, world selection), and level 1-1 Jungle Hijinxs: DK leaves the house by repeating X/Y (the Wii "shake" motion), hits the Tiki, walks, jumps and rolls, with the heart HUD. What was needed: `nn::oe` Enter/LeaveExitRequestHandlingSection, `SetPerformanceConfiguration(int)`, `GetPseudoDeviceId`.
+Returns HD on a development PC goes from title to Select Game, Start Game, the intro, the island map (free look, pause, world selection), and level 1-1 Jungle Hijinxs: DK leaves the house by repeating X/Y (the Wii "shake" motion), hits the Tiki, walks, jumps and rolls, with the heart HUD. What was needed: `nn::oe` Enter/LeaveExitRequestHandlingSection, `SetPerformanceConfiguration(int)`, `GetPseudoDeviceId`.
 
 *Measured* on a development PC (RX 9070 XT, RADV): the island map and the level run at about 20 fps mean (1 % low 8–9 fps); replication takes 45–60 ms and texture uploads about 16 ms per frame at worst. This is the next focus.
 

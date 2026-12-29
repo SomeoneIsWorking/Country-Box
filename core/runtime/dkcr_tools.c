@@ -182,7 +182,6 @@ static int hook_tie_wipe(Cpu *c, void *arg) {
         rt_log("warp: the map launched %s (WorldID %d); loading %s (WorldID %d, hash %08x) instead", was, from_id, name,
                (int32_t)rd32(to + LEVEL_WORLD_ID), hash);
         g_state = state, g_target = hash;
-        input_script_end();   // the menus are done: what the script still holds would play in the level
         level_run_warped(name, (int32_t)rd32(to + LEVEL_WORLD_ID), play_time());
     }
     rt_entry_hook_set(g_main + OFF_LOAD_SCENE_TIE_WIPE, NULL, NULL);   // once
