@@ -103,7 +103,7 @@ def mem_total():
     return 8 << 30
 
 
-def ninja_text(gen, out, mods, gen_opt='-O1'):
+def ninja_text(gen, out, mods, gen_opt='-O1', lifted_from=None):
     is_win = sys.platform == 'win32' or os.name == 'nt'
     q = lambda p: str(p).replace('\\', '/').replace('$', '$$').replace(' ', '$ ').replace(':', '$:')
     # Country-Box: flags reach the shell through Ninja's variables, unquoted; a folder with a space (a portable
@@ -188,8 +188,11 @@ def ninja_text(gen, out, mods, gen_opt='-O1'):
         rt.append(o)
     for mod, files in mods.items():
         for f in files:
-            o = out / 'obj' / mod / (f.stem + '.o')
-            lines.append(f'build {q(o)}: cc_gen {q(f)}')
+            o = (lifted_from or out) / 'obj' / mod / (f.stem + '.o')
+            if not lifted_from:
+                lines.append(f'build {q(o)}: cc_gen {q(f)}')
+            elif not o.is_file():
+                sys.exit(f'{o} is missing: --lifted takes a finished build of the same game')
             lifted.append(o)
     spin = out / 'obj' / 'lifted' / 'kernel_probe_spin.o'
     lines.append(f'build {q(spin)}: cc_gen {q(RUNTIME / "kernel_probe_spin.c")}')
@@ -210,6 +213,8 @@ def main():
     ap.add_argument('--jobs', type=int)
     ap.add_argument('--gen-opt', default='-O1', choices=('-O1', '-O2', '-O3', '-Os'),
                     help='optimization level of the lifted code (default -O1; the runtime is always -O2)')
+    ap.add_argument('--lifted', type=Path, help="a finished build of the same --gen: its lifted objects are linked in place and "
+                                                "only the runtime is compiled (for work on the runtime; cpu.h unchanged)")
     ap.add_argument('--fonts', type=Path, help='the open fonts (tools/fetch_fonts.py output) to place in <out>/fonts '
                                                '(default $CB_FONTS_CACHE or ~/.cache/country-box/fonts; optional)')
     ap.add_argument('--game', help='games/<game> whose shader lists go next to the binary (default: dkcrhd for a '
@@ -255,7 +260,7 @@ def main():
     else:
         sys.exit(f'{paths["romfs"]}: no RomFS (neither index.json + romfs.bin nor an extracted directory)')
     print(f'romfs index: {count} files, {size:,} bytes, {dt:.1f} s')
-    text, exe = ninja_text(gen, out, mods, a.gen_opt)
+    text, exe = ninja_text(gen, out, mods, a.gen_opt, a.lifted and a.lifted.resolve())
     bg.write_if_changed(out / 'build.ninja', text)
     jobs = a.jobs or max(1, min(os.cpu_count() or 1, int(mem_total() * 0.6) // JOB_MEM))
     r = subprocess.run(['ninja', '-C', str(out), '-j', str(jobs)])
