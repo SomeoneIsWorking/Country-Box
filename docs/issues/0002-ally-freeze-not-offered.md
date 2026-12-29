@@ -14,4 +14,5 @@ Reported by the user on 2026-12-29 (Ally, in openSU). Expected: each game's own 
 - The Ally's two shortcuts and openSU's own two entries hold the right commands (`--freeze`, `--returns`).
 - Tropical Freeze's own command starts it on the Ally: title screen and attract demos for 150 s (hidden run, 2026-12-29).
 - Returns HD's own command starts it too (same check).
-- So the fault is in how openSU offers its entries; it is being worked on there.
+- So the fault was in how openSU offers its entries. openSU 0.7.2-1093, installed on this PC and the Ally, offers
+  Country-Box beside Eden for both games (seen in this PC's library). Open until seen on the Ally's own screen.
