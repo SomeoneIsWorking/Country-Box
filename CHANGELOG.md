@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.12.2 — 2026-12-29 (SomeoneIsWorking's fork)
+## 1.0.12.2 — 2026-12-30 (SomeoneIsWorking's fork)
 
 - **The port's options are inside both games** — **Options → PC OPTIONS**, from the pause menu, the map and the title, made
   of the game's own planks and used with the controller. They are the same settings as in the launcher.
