@@ -21,6 +21,8 @@ they are wanted inside both games.
 - Reported by the user on 2026-12-29 from a picture of Returns HD's Display page: the window size is wider than its place
   and runs through both arrows and the label. Every value has to fit between its arrows, and the pages as a whole have to be
   roomier (same day).
+- The user on 2026-12-29: nobody should be playing Returns HD 1.0.0, its co-op is broken. So the page is made for 1.1.0
+  only, though the 1.0.0 base package (separate from the update's) is there to read if that ever changes.
 
 ## Design
 
