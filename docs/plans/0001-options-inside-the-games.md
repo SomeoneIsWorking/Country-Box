@@ -23,6 +23,9 @@ they are wanted inside both games.
   roomier (same day).
 - The user on 2026-12-29: nobody should be playing Returns HD 1.0.0, its co-op is broken. So the page is made for 1.1.0
   only, though the 1.0.0 base package (separate from the update's) is there to read if that ever changes.
+- Reported by the user on 2026-12-29 from a picture of Returns HD's PC OPTIONS: the menu lies over the title's logo and its
+  "Press L + R". The picture came from `CB_OPTIONS_TOUR`, which opens the Options without leaving the title; from the pause
+  menu the level is darkened behind it. The tour has to open them where a player does.
 
 ## Design
 
