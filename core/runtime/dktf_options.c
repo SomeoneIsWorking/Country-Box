@@ -309,13 +309,31 @@ static void step_sound(Cpu *c, uint64_t movie, int down) {
     invoke_d(c, movie, down ? "options_audio.nextItem" : "options_audio.prevItem", 0);
 }
 
+// A new BaseToggle is the pause menu's own symbol of that name (it loads the Options movie), which has the pictures in
+// its arrows 32 units further out: they go where the page's own rows have them.
+static void place_arrows(Cpu *c, uint64_t movie, int i) {
+    static const char *const arrow[2] = {"arrowLeft.arrowLeft", "arrowRight.arrowRight"};
+    for (int k = 0; k < 2; k++) {
+        char name[96], member[160];
+        double x = 0;
+        child_name(c, movie, full(row_path(0, arrow[k])), 0, name, sizeof name);
+        snprintf(member, sizeof member, "%s.%s.x", arrow[k], name);
+        if (!name[0] || !get_num(c, movie, row_path(0, member), &x)) { rt_log("options: no picture in %s", arrow[k]); continue; }
+        child_name(c, movie, full(row_path(i, arrow[k])), 0, name, sizeof name);
+        snprintf(member, sizeof member, "%s.%s.x", arrow[k], name);
+        set_num(c, movie, row_path(i, member), x);
+    }
+}
+
 static void open_page(Cpu *c, uint64_t movie) {
     double x = 0;
     invoke0(c, movie, "options_audio.clearScreen");
     for (int i = 0; i < 2; i++) get_num(c, movie, g_moved[i], &g_place[i]);
     get_num(c, movie, "options_audio.toggle_fxVolume.x", &x);
     for (int i = 0; i < 2; i++)
-        if (!g_add->extra[i][0]) add_clip(c, movie, "utilities.BaseToggle", "options_audio", g_add->extra[i], sizeof g_add->extra[i]);
+        if (!g_add->extra[i][0] &&
+            add_clip(c, movie, "utilities.BaseToggle", "options_audio", g_add->extra[i], sizeof g_add->extra[i]))
+            place_arrows(c, movie, i + 2);
     g_cursor = 0;
     set_text(c, movie, "options_audio.txt_title.text", settings_page_title(g_cat));
     for (int i = 0; i < rows_shown(); i++) {

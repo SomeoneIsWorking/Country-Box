@@ -39,7 +39,6 @@ game's Options screen, which opens pages cloned from the game's own.
 - Tropical Freeze: four planks in a level, six on the map with room above BACK, and the four pages.
 - The title's logo behind Returns HD's pictures belongs to the tour only: a player opens Options from the Start Game
   screen or the pause menu, where the logo is gone.
-- Rows 3 and 4 in Tropical Freeze have their arrows a little further out: issue 0005.
 - Not seen yet: Returns HD's new pages opened with a real controller.
 
 ## Progress

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Tropical Freeze's PC OPTIONS** — the arrows of the third and fourth row stand where those of the first two do.
+
 ## 1.0.12.2 — 2026-12-30 (SomeoneIsWorking's fork)
 
 - **The port's options are inside both games** — **Options → PC OPTIONS**, from the pause menu, the map and the title, made
