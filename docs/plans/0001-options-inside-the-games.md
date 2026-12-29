@@ -29,6 +29,14 @@ they are wanted inside both games.
 `core/runtime/settings.c` stays the one owner of the options. `dkcr_options.c` and `dktf_options.c` add one plank to each
 game's Options screen, which opens pages cloned from the game's own.
 
+## Written, not built or seen (2026-12-29)
+
+- Returns HD: wider rows with whole words, four pages, the empty place of the MORE page hidden.
+- Tropical Freeze: six planks on the map by shrinking the page as a whole; pages follow the game each frame, not only
+  after a button.
+- Both: `CB_OPTIONS_TOUR=<folder>` opens every page by itself and saves its picture.
+- To look at: whether every page is roomy, whether the focus passes the hidden place in Returns HD, whether MORE is there.
+
 ## Progress
 
 - [ ] Returns HD: every option reachable, on by default
