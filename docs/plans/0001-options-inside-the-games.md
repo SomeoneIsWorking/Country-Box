@@ -16,6 +16,9 @@ they are wanted inside both games.
 - It is plain which options apply at once and which need a restart.
 - What Gears of War (COGBox) and Wind Waker HD can use as well is shared, not written three times.
 
+- Only what a PC game offers, in the games and in the launcher (rule for all ports, 2026-12-29): the renderer's own
+  switches are not shown and the port picks their values.
+
 ## Design
 
 `core/runtime/settings.c` stays the one owner of the options. `dkcr_options.c` and `dktf_options.c` add one plank to each
