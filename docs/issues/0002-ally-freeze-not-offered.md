@@ -1,0 +1,12 @@
+---
+id: 0002
+title: On the Ally only Returns HD starts through Country-Box
+status: investigating
+symptom: openSU's Country-Box tile goes straight into Returns HD; Tropical Freeze's tile offers only the emulator
+state_items: [S006]
+tags: [install, opensu]
+created: 2026-12-29
+updated: 2026-12-29
+---
+
+Reported by the user on 2026-12-29 (Ally, in openSU). Expected: each game's own tile starts that game through Country-Box.
