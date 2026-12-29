@@ -7,7 +7,8 @@ created: 2026-12-29
 
 A rule for all ports, passed on by the coordinator on 2026-12-29 (`game-port-structure`, Product shape).
 
-- "Auto" is the default of the resolution setting. It follows the window's real pixel size live: resizing, fullscreen,
+- "Auto" is the default of the resolution setting; the label is just that word, with nothing in brackets (the user,
+  2026-12-29). It follows the window's real pixel size live: resizing, fullscreen,
   another display, display scaling.
 - With FSR on, the output is the window's size and the game renders at that size divided by the quality's factor; with it
   off, the game renders at the window's size.

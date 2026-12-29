@@ -26,6 +26,7 @@ they are wanted inside both games.
 - Reported by the user on 2026-12-29 from a picture of Returns HD's PC OPTIONS: the menu lies over the title's logo and its
   "Press L + R". The picture came from `CB_OPTIONS_TOUR`, which opens the Options without leaving the title; from the pause
   menu the level is darkened behind it. The tour has to open them where a player does.
+- Every label is in the words PC games use (rule for all ports, 2026-12-29).
 
 ## Design
 
