@@ -275,14 +275,11 @@ static int find_base(Cpu *c, uint64_t movie, const char *path, int depth) {
 #define ROW_Y (-56.0)      // the first plank of the page and the step between them (the Audio page: -29 and 122)
 #define ROW_STEP 112.0
 #define ROW_SCALE 0.92
-#define NOTE_Y 338.0       // the restart note, right of BACK in the bottom line
-#define NOTE_X 100.0       // from the middle
 #define PLANK_LETTERS 18   // what fits on a value plank
 
-// Where the game has the rows and the text the note uses.
-static const char *const g_moved[4] = {"options_audio.toggle_fxVolume.y", "options_audio.toggle_musicVolume.y", "options_audio.txt_music.y",
-                                       "options_audio.txt_music.x"};
-static double g_place[4];
+// Where the game has the rows.
+static const char *const g_moved[2] = {"options_audio.toggle_fxVolume.y", "options_audio.toggle_musicVolume.y"};
+static double g_place[2];
 
 static const char *row_path(int i, const char *member) {
     static char p[128];
@@ -294,13 +291,10 @@ static int rows_shown(void) { return g_add->extra[1][0] ? SETTINGS_PAGE_ROWS : 2
 
 static void fill_row(Cpu *c, uint64_t movie, int i) {
     const SettingRow *r = settings_page_row(g_cat, i);
-    char label[128] = "", value[64] = "";
-    if (r) {
-        snprintf(label, sizeof label, "%s%s", ui_text_in("en", r->label), settings_needs_restart(r) ? " *" : "");
-        settings_plank_value(r, PLANK_LETTERS, value, sizeof value);
-    }
+    char value[64] = "";
+    if (r) settings_plank_value(r, PLANK_LETTERS, value, sizeof value);
     set_bool(c, movie, row_path(i, "visible"), r != NULL);
-    set_text(c, movie, row_path(i, "toggle_Title.text"), label);
+    set_text(c, movie, row_path(i, "toggle_Title.text"), r ? ui_text_in("en", r->label) : "");
     invoke_s(c, movie, row_path(i, "setToggleText"), value);
     invoke_d(c, movie, row_path(i, "setArrowLeftEnabled"), r && settings_can_step(r, -1));
     invoke_d(c, movie, row_path(i, "setArrowRightEnabled"), r && settings_can_step(r, +1));
@@ -317,34 +311,29 @@ static void step_sound(Cpu *c, uint64_t movie, int down) {
 
 static void open_page(Cpu *c, uint64_t movie) {
     double x = 0;
-    int note = 0;
     invoke0(c, movie, "options_audio.clearScreen");
-    for (int i = 0; i < 4; i++) get_num(c, movie, g_moved[i], &g_place[i]);
+    for (int i = 0; i < 2; i++) get_num(c, movie, g_moved[i], &g_place[i]);
     get_num(c, movie, "options_audio.toggle_fxVolume.x", &x);
     for (int i = 0; i < 2; i++)
         if (!g_add->extra[i][0]) add_clip(c, movie, "utilities.BaseToggle", "options_audio", g_add->extra[i], sizeof g_add->extra[i]);
     g_cursor = 0;
     set_text(c, movie, "options_audio.txt_title.text", settings_page_title(g_cat));
     for (int i = 0; i < rows_shown(); i++) {
-        const SettingRow *r = settings_page_row(g_cat, i);
         set_num(c, movie, row_path(i, "x"), x);
         set_num(c, movie, row_path(i, "y"), ROW_Y + i * ROW_STEP);
         set_num(c, movie, row_path(i, "scaleX"), ROW_SCALE);
         set_num(c, movie, row_path(i, "scaleY"), ROW_SCALE);
         fill_row(c, movie, i);
-        note |= r && settings_needs_restart(r);
     }
     focus_row(c, movie);
     set_text(c, movie, "options_audio.txt_fx.text", "");
-    set_num(c, movie, "options_audio.txt_music.y", NOTE_Y);
-    set_num(c, movie, "options_audio.txt_music.x", g_place[3] + NOTE_X);
-    set_text(c, movie, "options_audio.txt_music.text", note ? "* after a restart" : "");
+    set_text(c, movie, "options_audio.txt_music.text", "");
     set_bool(c, movie, "options_audio.visible", 1);
 }
 
 // The Audio page as the game laid it out (its initMenu writes the texts, not the places).
 static void close_page(Cpu *c, uint64_t movie) {
-    for (int i = 0; i < 4; i++) set_num(c, movie, g_moved[i], g_place[i]);
+    for (int i = 0; i < 2; i++) set_num(c, movie, g_moved[i], g_place[i]);
     for (int i = 0; i < 2; i++) {
         set_num(c, movie, row_path(i, "scaleX"), 1);
         set_num(c, movie, row_path(i, "scaleY"), 1);

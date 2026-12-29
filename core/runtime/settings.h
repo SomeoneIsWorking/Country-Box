@@ -81,8 +81,6 @@ int settings_can_step(const SettingRow *r, int dir);
 int settings_step(const SettingRow *r, int dir);
 // The value in effect as a plank shows it: the option's name, its short name when the plank is too small for it.
 void settings_plank_value(const SettingRow *r, size_t letters, char *out, size_t cap);
-// 1 when a change of the row waits for the next start.
-int settings_needs_restart(const SettingRow *r);
 
 // The command line (main.c, before anything else starts): --settings-dump [--settings-lang en|ru] prints the model
 // as JSON on stdout; --settings-set key=value ... checks every pair, then stores and saves them all, or none, and

@@ -23,7 +23,7 @@
 # vk_present = mailbox
 # Which GPU, by index in the Vulkan device list (the best one when unset).
 # gpu_index = 0
-# Anisotropic filtering for mipmapped world textures. game keeps the original filters. 2, 4, 8 and 16 apply after restart.
+# Anisotropic filtering for mipmapped world textures. game keeps the original filters. 2, 4, 8 and 16.
 # anisotropy = game
 
 [language]

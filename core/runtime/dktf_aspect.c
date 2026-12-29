@@ -1,4 +1,4 @@
-// Country-Box: native 16:10 for Donkey Kong Country: Tropical Freeze (1.0.0), MP4_ASPECT=native (read at start): the
+// Country-Box: native 16:10 for Donkey Kong Country: Tropical Freeze (1.0.0), MP4_ASPECT=native: the
 // game renders the panel's shape instead of a 16:9 picture shown with bars.
 //
 // How the game sizes its picture (measured, offsets main+): IGraphicsContext::BuildContext (+0x771a8) sizes the NVN
@@ -10,10 +10,14 @@
 // manager (16:9); gameplay code (camera pull-back and framing rules, screen-edge teleports) reads it through
 // CDisplayManager::GetAspectRatio (+0x2c9bdc).
 //
-// Here: the getters answer the same widths with 16:10 heights (1920x1200 docked, 1152x720 handheld); the two main-view
-// projections get the 16:10 aspect and a vertical FOV widened so the horizontal FOV stays the game's (more of the
-// scene above and below, the same left to right); GetAspectRatio keeps answering 16:9, so the game's camera logic
-// frames the level as on the console.
+// Here, live: the getters answer the setting's heights (16:10: 1200 docked, 720 handheld). A change is made on the
+// render thread before a frame (BeginTargetFrame) with what CGraphicsServerDevice::CreateContext does: SetupWindow makes
+// the window's textures anew (its smoothing pass samples them whole, so a crop is not enough) and hands the old ones to
+// the game's delayed killer, NRenderTargets::initialize makes the other targets anew.
+//
+// With 16:10 the two main-view projections get that aspect and a vertical FOV widened so the horizontal FOV stays the
+// game's (more of the scene above and below, the same left to right); GetAspectRatio keeps answering 16:9, so the game's
+// camera logic frames the level as on the console.
 //
 // The HUD needs no hook of ours (measured, 2026-11-12, A/B at 1920x1200, runs hud-04/05/06): Scaleform already
 // letterboxes its 16:9-authored stage centred in the taller buffer, so the HUD (CHUDIOWin: hearts, banana counter)
@@ -32,12 +36,10 @@
 #include "cfg.h"
 #include "dktf_offsets.h"
 #include "host.h"
+#include "platform/platform.h"
 
-#define OFF_SCREEN_W (dktf_off()->screen_w)          // COsContext::GetScreenWidth()
 #define OFF_SCREEN_H (dktf_off()->screen_h)          // COsContext::GetScreenHeight()
-#define OFF_HH_FULL_W (dktf_off()->hh_full_w)         // COsContext::GetHandheldFullWidth()
 #define OFF_HH_FULL_H (dktf_off()->hh_full_h)
-#define OFF_HH_CONTENT_W (dktf_off()->hh_content_w)      // COsContext::GetHandheldContentWidth()
 #define OFF_HH_CONTENT_H (dktf_off()->hh_content_h)
 #define OFF_BUILD_PERSPECTIVE (dktf_off()->build_perspective) // SProjectionState::BuildPerspective(CAbsAngle const&, float, float, float)
 #define OFF_GET_ASPECT (dktf_off()->get_aspect)       // CDisplayManager::GetAspectRatio() const
@@ -49,24 +51,69 @@
 
 static uint64_t g_main;
 static int g_trace;
+static uint64_t g_context;            // CGraphicsContext_NVN: its sizes for docked (+8, +16) and handheld (+24, +32)
+static uint64_t g_device, g_window;   // SetupWindow's other arguments
+static volatile int32_t g_native;     // the shape drawn now
 
-static int answer(Cpu *c, void *arg) {
-    ret_x(c, (uint64_t)(uintptr_t)arg);
+typedef struct { int32_t wide, tall; } Heights;   // 16:9 and 16:10
+static const Heights k_docked = {1080, 1200}, k_handheld = {648, 720};
+
+static int hook_height(Cpu *c, void *arg) {
+    const Heights *h = arg;
+    ret_x(c, (uint64_t)(g_native ? h->tall : h->wide));
     return 1;
+}
+
+static int hook_setup_window(Cpu *c, void *arg) {
+    (void)arg;
+    g_context = arg_x(c, 0), g_device = arg_x(c, 1), g_window = arg_x(c, 3);
+    return 0;
+}
+
+static void set_shape(Cpu *c, int native) {
+    const DktfOff *o = dktf_off();
+    int32_t docked = native ? k_docked.tall : k_docked.wide, handheld = native ? k_handheld.tall : k_handheld.wide;
+    ST32(g_context + 12, docked), ST32(g_context + 20, docked);
+    ST32(g_context + 28, handheld), ST32(g_context + 36, handheld);
+    plat_atomic_xchg(&g_native, native);
+    rt_call(c, g_main + o->setup_window, 4, g_context, g_device, g_context + 8, g_window);
+    static uint8_t rates[16];
+    uint64_t mode = rt_call(c, g_main + o->get_hardware_mode, 0) & 0xffffffff;
+    memcpy(rates, (const void *)(uintptr_t)rt_call(c, g_main + o->get_clock_rates, 0), sizeof rates);
+    rt_call(c, g_main + o->set_hardware_mode, 2, (uint64_t)!mode, (uint64_t)(uintptr_t)rates);   // it skips the mode in use
+    rt_call(c, g_main + o->set_hardware_mode, 2, mode, (uint64_t)(uintptr_t)rates);
+    rt_call(c, g_main + o->targets_init, 1, g_context);
+    rt_call(c, g_main + o->targets_mode, 1, mode);
+    rt_call(c, g_main + o->use_context, 1, g_context);
+    rt_log("aspect: the game draws %s", native ? "16:10 (1920x1200 docked, 1152x720 handheld)" : "16:9");
+}
+
+static int wants_native(void) { return !strcmp(cfg_value("MP4_ASPECT"), "native"); }
+
+static int hook_begin_frame(Cpu *c, void *arg) {
+    (void)arg;
+    static unsigned seen;
+    unsigned v = cfg_version();
+    if (!g_context || v == seen) return 0;
+    seen = v;
+    int native = wants_native();
+    if (native != g_native) set_shape(c, native);
+    return 0;
 }
 
 static int hook_persp(Cpu *c, void *arg) {
     (void)arg;
     uint64_t ret = c->x[30] - g_main;
     if (ret != RET_UPDATE_CAMERA && ret != RET_VISIBILITY) return 0;
+    float a = g_native ? NATIVE_ASPECT : GAME_ASPECT;   // the game passes the last frame's, which may be the other shape's
+    memcpy(&c->v[0], &a, 4);
+    if (!g_native) return 0;
     static __thread float fov;   // the widened angle, read through x0 by the body
     uint32_t w = LD32(arg_x(c, 0));
-    float v, a;
-    memcpy(&v, &w, 4), memcpy(&a, &c->v[0], 4);
+    float v;
+    memcpy(&v, &w, 4);
     fov = 2.0f * atanf(tanf(v * 0.5f) * GAME_ASPECT / NATIVE_ASPECT);
     c->x[0] = (uint64_t)(uintptr_t)&fov;
-    a = NATIVE_ASPECT;
-    memcpy(&c->v[0], &a, 4);
     static int n;
     if (g_trace && n++ < 4)
         rt_log("aspect: main view from main+%#llx: vertical FOV %.4f -> %.4f, aspect %.4f", (unsigned long long)ret, v, fov, a);
@@ -82,22 +129,15 @@ static int hook_get_aspect(Cpu *c, void *arg) {
 }
 
 // SetViewport is left alone: Scaleform letterboxes the movie's 16:9 stage by itself (see the file header).
-int dktf_aspect_native(void) {
-    const char *v = cfg_value("MP4_ASPECT");
-    return v && !strcmp(v, "native");
-}
-
 void dktf_aspect_init(uint64_t main_base) {
     g_main = main_base;
     g_trace = getenv("CB_ASPECT_TRACE") != NULL;
-    if (!dktf_aspect_native()) return;
-    rt_entry_hook_set(g_main + OFF_SCREEN_W, answer, (void *)(uintptr_t)1920);
-    rt_entry_hook_set(g_main + OFF_SCREEN_H, answer, (void *)(uintptr_t)1200);
-    rt_entry_hook_set(g_main + OFF_HH_FULL_W, answer, (void *)(uintptr_t)1152);
-    rt_entry_hook_set(g_main + OFF_HH_FULL_H, answer, (void *)(uintptr_t)720);
-    rt_entry_hook_set(g_main + OFF_HH_CONTENT_W, answer, (void *)(uintptr_t)1152);
-    rt_entry_hook_set(g_main + OFF_HH_CONTENT_H, answer, (void *)(uintptr_t)720);
+    g_native = wants_native();
+    rt_entry_hook_set(g_main + OFF_SCREEN_H, hook_height, (void *)&k_docked);
+    rt_entry_hook_set(g_main + OFF_HH_FULL_H, hook_height, (void *)&k_handheld);
+    rt_entry_hook_set(g_main + OFF_HH_CONTENT_H, hook_height, (void *)&k_handheld);
+    rt_entry_hook_set(g_main + dktf_off()->setup_window, hook_setup_window, NULL);
+    rt_entry_hook_set(g_main + dktf_off()->begin_frame, hook_begin_frame, NULL);
     rt_entry_hook_set(g_main + OFF_BUILD_PERSPECTIVE, hook_persp, NULL);
     rt_entry_hook_set(g_main + OFF_GET_ASPECT, hook_get_aspect, NULL);
-    rt_log("aspect: native 16:10 (MP4_ASPECT=native): 1920x1200 docked, 1152x720 handheld, horizontal FOV kept");
 }

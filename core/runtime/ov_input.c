@@ -3,9 +3,8 @@
 // Adapted from MacNativeGames games/totk/runtime/input.c and hid_feedback.c @ b75be8cf (MIT, Copyright (c) 2026
 // MacNativeGames contributors).
 // nn::hid overrides: one connected controller fed by input_poll (gamepad and keyboard,
-// runtime/input_sdl.c; nothing pressed with MP4_INPUT=none). Docked (default) it is a full-key controller as player 1 (id 0, style bit 0); with
-// MP4_OPERATION_MODE=handheld it is the handheld controller (id 0x20, style bit 1) and player 1 is not connected,
-// which is the controller the game reads in that mode. Country-Box co-op: docked, a second gamepad is player 2 (id 1,
+// runtime/input_sdl.c; nothing pressed with MP4_INPUT=none). It is a full-key controller as player 1 (id 0, style bit 0), docked and handheld alike,
+// as a Pro Controller is on the console. Country-Box co-op: a second gamepad is player 2 (id 1,
 // full-key, buttons and sticks only: no vibration or six-axis sensor).
 // Mouse and keyboard report no input. The controller has two
 // vibration devices (left, right) played on the gamepad's motors (MP4_RUMBLE=0: none) and a six-axis sensor fed by
@@ -38,12 +37,11 @@ static int enabled, allowed = 1, mouse_ready, keyboard_ready;
 static int allowed2 = 1;   // Country-Box co-op: the game accepts player 2's id (SetSupportedNpadIdType)
 static int64_t sample;
 
-static uint32_t pad_id(void) { return ov_handheld() ? 0x20u : 0u; }
-static uint32_t pad_style(void) { return ov_handheld() ? STYLE_HANDHELD : STYLE_FULL_KEY; }
+enum { P1_ID = 0 };
 
-// Country-Box co-op: player 2 is connected (docked and a second gamepad present; allowed2 is checked by the callers).
+// Country-Box co-op: player 2 is connected (a second gamepad present; allowed2 is checked by the callers).
 // Not under lock: input_pad2_connected takes input_sdl.c's own.
-static int p2_connected(void) { return !ov_handheld() && input_pad2_connected(); }
+static int p2_connected(void) { return input_pad2_connected(); }
 
 static const uint32_t *need_id(Cpu *c, int i, const char *fn) {
     const uint32_t *id = arg_p(c, i);
@@ -59,7 +57,7 @@ static void ov_initialize_npad(Cpu *c) {
     enabled = 1;
     pthread_rwlock_unlock(&lock);
     if (first)   // FE3H calls InitializeNpad every frame
-        rt_log("hid: controllers initialized (one connected %s controller%s)", ov_handheld() ? "handheld" : "full-key",
+        rt_log("hid: controllers initialized (one connected full-key controller%s)",
                p2_connected() ? ", plus player 2" : "");
 }
 
@@ -70,7 +68,7 @@ static void ov_supported_ids(Cpu *c) {
     if (n > 10 || (!ids && n)) rt_fatal("nn::hid::SetSupportedNpadIdType: invalid id list (%llu ids)", (unsigned long long)n);
     int ok = 0, ok2 = 0;
     for (uint64_t i = 0; i < n; i++) {
-        ok |= ids[i] == pad_id();
+        ok |= ids[i] == P1_ID;
         ok2 |= ids[i] == P2_ID;
     }
     pthread_rwlock_wrlock(&lock);
@@ -90,7 +88,7 @@ static void ov_supported_styles(Cpu *c) {
 static void ov_style_set(Cpu *c) {
     uint32_t id = *need_id(c, 0, "GetNpadStyleSet");
     pthread_rwlock_rdlock(&lock);
-    uint32_t v = enabled && allowed && id == pad_id() ? styles & pad_style() : 0;
+    uint32_t v = enabled && allowed && id == P1_ID ? styles & STYLE_FULL_KEY : 0;
     int p2 = enabled && allowed2 && id == P2_ID;
     uint32_t st = styles;
     pthread_rwlock_unlock(&lock);
@@ -109,7 +107,7 @@ static void npad_states(Cpu *c, uint32_t want) {
     dkcr_options_poll(c);
     pthread_rwlock_wrlock(&lock);
     NpadState s = {.sampling = ++sample};
-    int live = want && enabled && allowed && id == pad_id() && want == pad_style() && (styles & want);
+    int live = want && enabled && allowed && id == P1_ID && want == STYLE_FULL_KEY && (styles & want);
     int p2 = want == STYLE_FULL_KEY && enabled && allowed2 && id == P2_ID && (styles & want);
     pthread_rwlock_unlock(&lock);
     if (live) {
@@ -147,7 +145,7 @@ static void ov_hold_type(Cpu *c) {
 // void DisconnectNpad(const NpadIdType &id): only the controller in use (handheld mode disconnects player 1)
 static void ov_disconnect(Cpu *c) {
     uint32_t id = *need_id(c, 0, "DisconnectNpad");
-    if (id != pad_id()) return;
+    if (id != P1_ID) return;
     pthread_rwlock_wrlock(&lock);
     allowed = 0;
     pthread_rwlock_unlock(&lock);
@@ -158,7 +156,7 @@ static void ov_disconnect(Cpu *c) {
 // gamepad).
 static void ov_controller_support(Cpu *c) {
     ControllerSupportResult *out = arg_p(c, 0);
-    if (out) *out = (ControllerSupportResult){.players = (int8_t)(1 + p2_connected()), .selected = pad_id()};
+    if (out) *out = (ControllerSupportResult){.players = (int8_t)(1 + p2_connected()), .selected = P1_ID};
     ret_x(c, 0);
 }
 
@@ -209,7 +207,7 @@ typedef struct { float amp_low, freq_low, amp_high, freq_high; } VibrationValue;
 typedef struct { uint32_t type, position; } VibrationDeviceInfo;   // type 1 linear resonant actuator; position 1 left, 2 right
 _Static_assert(sizeof(VibrationValue) == 16 && sizeof(VibrationDeviceInfo) == 8, "vibration ABI");
 
-enum { STYLE_INDEX_FULL_KEY = 3, STYLE_INDEX_HANDHELD = 4, SIX_AXIS_DEVICE = 2, RUMBLE_MS = 250 };
+enum { STYLE_INDEX_FULL_KEY = 3, SIX_AXIS_DEVICE = 2, RUMBLE_MS = 250 };
 #define RUMBLE_STALE_NS 250000000ull     // a side the game has not updated for 250 ms is silent
 #define RUMBLE_REFRESH_NS 50000000ull    // an unchanged value is sent again every 50 ms (its 250 ms start over)
 #define RUMBLE_MIN_GAP_NS 10000000ull    // a changed value at most every 10 ms (the game streams every few ms)
@@ -261,8 +259,6 @@ static void rumble_cfg(void) {
         rt_log("hid: rumble strength %.0f%%, curve %.2f, triggers %s", rumble_strength * 100, rumble_curve, trig ? "on" : "off");
 }
 static uint16_t motor(float a) { return rumble_motor(a, rumble_curve, rumble_strength); }
-
-static uint32_t pad_style_index(void) { return ov_handheld() ? STYLE_INDEX_HANDHELD : STYLE_INDEX_FULL_KEY; }
 
 // The SDK's id check (utility functions): players 1-8, other (0x10) and handheld (0x20); the public functions abort
 // on another id.
@@ -337,10 +333,10 @@ static const uint32_t *need_handle(const void *p, const char *fn) {
 // gamepad); the console routes a handle to the controller of that id, and so does this.
 static int vibration_side(const uint32_t *h, const char *fn) {
     uint32_t v = *need_handle(h, fn), dev = v >> 16 & 0xff;
-    if ((v >> 8 & 0xff) == pad_id() && dev < 2) return (int)dev;
+    if ((v >> 8 & 0xff) == P1_ID && dev < 2) return (int)dev;
     static Distinct d = DISTINCT_INIT;
     distinct(&d, "hid: vibration call (connected: controller %#x, style index %u) for handle %#x, not one of its devices: "
-             "ignored", pad_id(), pad_style_index(), v);
+             "ignored", P1_ID, STYLE_INDEX_FULL_KEY, v);
     return -1;
 }
 
@@ -477,7 +473,7 @@ static volatile long six_running;   // StartSixAxisSensor .. StopSixAxisSensor
 
 static int six_axis_ours(const uint32_t *h, const char *fn) {
     uint32_t v = *need_handle(h, fn);
-    if ((v & 0xff) == pad_style_index() && (v >> 8 & 0xff) == pad_id() && (v >> 16 & 0xff) == SIX_AXIS_DEVICE) return 1;
+    if ((v & 0xff) == STYLE_INDEX_FULL_KEY && (v >> 8 & 0xff) == P1_ID && (v >> 16 & 0xff) == SIX_AXIS_DEVICE) return 1;
     static volatile long warned;
     once(&warned, "hid: six-axis call for handle %#x, not the connected controller's sensor: reads at rest", v);
     return 0;

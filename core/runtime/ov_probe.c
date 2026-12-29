@@ -600,7 +600,7 @@ static int at_rest(const MotionState *s) {
 // Vibration and six-axis handles, values and states with no gamepad motion (the sensor is stopped before the reads that
 // check the rest state), the SDL -> Switch axis mapping and the sensor fusion on a private instance.
 static void probe_feedback(uint32_t pid, uint32_t style) {
-    uint32_t six = ov_handheld() ? 4 : 3, vh[2] = {0}, sh[2] = {0}, dual[2] = {0}, zero = 0;
+    uint32_t six = 3, vh[2] = {0}, sh[2] = {0}, dual[2] = {0}, zero = 0;
     CHECK((int32_t)CALL("hid.GetVibrationDeviceHandles", U(vh), 2, U(&pid), style) == 2 && vh[0] == (six | pid << 8) &&
           vh[1] == (0x10000 | six | pid << 8), "vibration handles %#x %#x", vh[0], vh[1]);
     CHECK((int32_t)CALL("hid.GetSixAxisSensorHandles", U(sh), 2, U(&pid), style) == 1 && sh[0] == (0x20000 | six | pid << 8),
@@ -716,8 +716,8 @@ static void probe_feedback(uint32_t pid, uint32_t style) {
 }
 
 static void probe_input(void) {
-    uint32_t pid = ov_handheld() ? 0x20 : 0, other = ov_handheld() ? 0 : 0x20, ids[2] = {0, 0x20};
-    uint32_t style = ov_handheld() ? 2 : 1;
+    uint32_t pid = 0, other = 0x20, ids[2] = {0, 0x20};
+    uint32_t style = 1;
     CALL("hid.InitializeNpad", 0);
     CALL("hid.SetSupportedNpadIdType", U(ids), 2);
     CALL("hid.SetSupportedNpadStyleSet", 3);
@@ -737,7 +737,7 @@ static void probe_input(void) {
         memcpy(&buttons, st[i] + 8, 8);
         connected += attr & 1;
         no_buttons &= !buttons;
-        if (attr & 1) CHECK(i == (ov_handheld() ? 1 : 0), "%s reports a connected controller", kinds[i]);
+        if (attr & 1) CHECK(i == 0, "%s reports a connected controller", kinds[i]);
     }
     CHECK(all_one && connected == 1 && no_buttons, "controller states: %d connected", connected);
     CHECK((int32_t)CALL("hid.GetNpadStates.FullKey", U(st[0]), 0, U(&pid)) == 0, "zero states requested");
@@ -752,7 +752,7 @@ static void probe_input(void) {
         uint64_t buttons, sampling;
         memcpy(&attr, st[i] + 32, 4), memcpy(&buttons, st[i] + 8, 8), memcpy(&sampling, st[i], 8);
         one_connected += attr & 1;
-        one_ok &= !buttons && sampling && (!(attr & 1) || i == (ov_handheld() ? 1 : 0));
+        one_ok &= !buttons && sampling && (!(attr & 1) || i == 0);
     }
     CHECK(one_ok && one_connected == 1, "GetNpadState: %d connected", one_connected);
     CALL("hid.SetNpadJoyHoldType", 1);
@@ -801,8 +801,7 @@ static void probe_input(void) {
     probe_feedback(pid, style);
     CALL("hid.DisconnectNpad", U(&pid));
     CHECK((uint32_t)CALL("hid.GetNpadStyleSet", U(&pid)) == 0, "a disconnected controller keeps its style set");
-    printf("hid: one connected %s controller (id %#x), no buttons, no mouse/keyboard input\n",
-           ov_handheld() ? "handheld" : "full-key", pid);
+    printf("hid: one connected full-key controller (id %#x), no buttons, no mouse/keyboard input\n", pid);
 }
 
 static void probe_media_gfx(void) {

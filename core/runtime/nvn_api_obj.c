@@ -23,6 +23,7 @@
 #include "nvn_api.h"
 #include "nvn_hmap.h"
 #include "nvn_tex.h"
+#include "ov.h"
 
 // ---------- Descriptor pools
 // An NVN texture or sampler id indexes the pool bound with SetTexturePool / SetSamplerPool; the back end keeps one slot
@@ -903,6 +904,7 @@ NVN_API(nvnWindowAcquireTexture) {
 NVN_API(nvnQueuePresentTexture) {
     win_t *o = arg_p(c, 1);
     int idx = (int)arg_x(c, 2);
+    ov_operation_mode_follow();
     movie_tick(c);   // ov_movie.c: hand over decoded movie frames that are due; needs the core, so before the wait
     NVN_BLOCKING();
     if (o->magic != NVN_WIN_MAGIC || idx < 0 || idx >= o->ntex || idx >= 4 || !o->tex[idx])
@@ -916,5 +918,5 @@ NVN_API(nvnQueuePresentTexture) {
     o->avail[idx] = slot + period;
     o->fence[idx] = nvn_fence_last();   // the frame rendered into this image was submitted before its present
     frame_step_present(slot, o->interval);   // frame_rate.c: the real-time step follows the display times
-    rt_frame_presented(t, o->presents);
+    rt_frame_presented(t, o->crop, o->presents);
 }

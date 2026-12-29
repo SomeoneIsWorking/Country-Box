@@ -385,12 +385,6 @@ void settings_plank_value(const SettingRow *r, size_t letters, char *out, size_t
     }
 }
 
-int settings_needs_restart(const SettingRow *r) {
-    const CfgMeta *m = cfg_meta(r->cfg);
-    // Tropical Freeze sizes its picture for 16:10 at start (dktf_aspect.c)
-    return (m && !m->live) || (r->games == TF && !strcmp(r->key, "video.aspect"));
-}
-
 // ---- the command line
 static void json_str(FILE *f, const char *s) {
     fputc('"', f);
@@ -417,7 +411,6 @@ static void dump_row(FILE *f, const SettingRow *r, const char *lang) {
     fprintf(f, ", \"type\": \"%s\"", r->kind == SETTING_RANGE ? "range" : "choice");
     fputs(", \"value\": ", f), json_str(f, settings_value(r, now, sizeof now));
     fputs(", \"default\": ", f), json_str(f, settings_default(r));
-    fprintf(f, ", \"restart\": %s", settings_needs_restart(r) ? "true" : "false");
     fputs(", \"set_by_env\": ", f), fputs(cfg_from_env(r->cfg) ? "true" : "false", f);
     fputs(", \"unavailable\": ", f), json_text(f, lang, r->unavailable);
     fputs(", \"cfg\": ", f), json_str(f, r->cfg + 4);
@@ -521,7 +514,6 @@ static int set_pairs(int n, char **pairs) {
         fputs("]}\n", f);
         return 2;
     }
-    int restart = 0;
     fputs("{\"ok\": true, \"changed\": [", f);
     for (int i = 0; i < n; i++) {
         char key[128];
@@ -530,14 +522,13 @@ static int set_pairs(int n, char **pairs) {
         key[eq - pairs[i]] = 0;
         const SettingRow *r = settings_find(key);
         settings_set(r, eq + 1);
-        restart |= settings_needs_restart(r);
         char now[64];
         fputs(i ? ", {\"key\": " : "{\"key\": ", f), json_str(f, r->key);
         fputs(", \"value\": ", f), json_str(f, settings_value(r, now, sizeof now));
         fputs("}", f);
     }
     int ok = cfg_save();
-    fprintf(f, "], \"restart\": %s, \"saved\": %s, \"file\": ", restart ? "true" : "false", ok ? "true" : "false");
+    fprintf(f, "], \"saved\": %s, \"file\": ", ok ? "true" : "false");
     json_str(f, cfg_file());
     fputs("}\n", f);
     return ok ? 0 : 1;

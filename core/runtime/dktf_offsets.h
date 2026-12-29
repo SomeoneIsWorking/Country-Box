@@ -14,14 +14,19 @@ typedef struct {
     uint64_t get_variable;   // Scaleform::GFx::Movie::GetVariable
     uint64_t set_variable;   // Scaleform::GFx::Movie::SetVariable
     uint64_t invoke_fmt;   // Scaleform::GFx::Movie::Invoke
-    uint64_t screen_w;   // COsContext::GetScreenWidth
     uint64_t screen_h;   // COsContext::GetScreenHeight
-    uint64_t hh_full_w;   // COsContext::GetHandheldFullWidth
     uint64_t hh_full_h;   // COsContext::GetHandheldFullHeight
-    uint64_t hh_content_w;   // COsContext::GetHandheldContentWidth
     uint64_t hh_content_h;   // COsContext::GetHandheldContentHeight
     uint64_t build_perspective;   // SProjectionState::BuildPerspective
     uint64_t get_aspect;   // CDisplayManager::GetAspectRatio
+    uint64_t begin_frame;   // CGraphicsServerDevice::BeginTargetFrame
+    uint64_t set_hardware_mode;   // CGraphicsServerDevice::SetHardwareMode(mode, clock rates)
+    uint64_t get_hardware_mode;   // CGraphicsServerDevice::GetHardwareMode
+    uint64_t get_clock_rates;   // CGraphicsServerDevice::GetHardwareClockRates
+    uint64_t setup_window;   // CGraphicsContext_NVN::SetupWindow(this, device, size, native window)
+    uint64_t use_context;   // CGraphicsServerDevice::UseContext(context)
+    uint64_t targets_init;   // NRenderTargets::initialize(context)
+    uint64_t targets_mode;   // NRenderTargets::set_hardware_mode
     uint64_t ret_update_camera;   // return address in CDisplayManager::UpdateCameraNodes
     uint64_t ret_visibility;   // return address in the unnamed function after GetCameraFrustumForVisibility
     uint64_t setup_primary_gamemode;   // NGameModeSetup::setup_primary_gamemode
@@ -45,13 +50,18 @@ static const DktfOff dktf_off_100 = {
     .get_variable = 0x8b6bc8ull,
     .set_variable = 0x8b6bd8ull,
     .invoke_fmt = 0x8b6c38ull,
-    .screen_w = 0x1f62cull,
     .screen_h = 0x1f634ull,
-    .hh_full_w = 0x1f63cull,
     .hh_full_h = 0x1f644ull,
-    .hh_content_w = 0x1f64cull,
     .hh_content_h = 0x1f654ull,
     .build_perspective = 0x85788ull,
+    .begin_frame = 0x4ce94ull,
+    .set_hardware_mode = 0x4cfb0ull,
+    .get_hardware_mode = 0x4d030ull,
+    .get_clock_rates = 0x4d03cull,
+    .setup_window = 0x776fcull,
+    .use_context = 0x4da94ull,
+    .targets_init = 0x4f6f4ull,
+    .targets_mode = 0x4f908ull,
     .get_aspect = 0x2c9bdcull,
     .ret_update_camera = 0x2c9900ull,
     .ret_visibility = 0x2c9f04ull,
@@ -76,13 +86,18 @@ static const DktfOff dktf_off_102 = {
     .get_variable = 0x8b6db0ull,
     .set_variable = 0x8b6dc0ull,
     .invoke_fmt = 0x8b6e20ull,
-    .screen_w = 0x1f62cull,
     .screen_h = 0x1f634ull,
-    .hh_full_w = 0x1f63cull,
     .hh_full_h = 0x1f644ull,
-    .hh_content_w = 0x1f64cull,
     .hh_content_h = 0x1f654ull,
     .build_perspective = 0x85788ull,
+    .begin_frame = 0x4ce94ull,
+    .set_hardware_mode = 0x4cfb0ull,
+    .get_hardware_mode = 0x4d030ull,
+    .get_clock_rates = 0x4d03cull,
+    .setup_window = 0x776fcull,
+    .use_context = 0x4da94ull,
+    .targets_init = 0x4f6f4ull,
+    .targets_mode = 0x4f908ull,
     .get_aspect = 0x2c9bb0ull,
     .ret_update_camera = 0x2c98d4ull,
     .ret_visibility = 0x2c9ed8ull,

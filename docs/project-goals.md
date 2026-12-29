@@ -12,5 +12,5 @@ running natively on Linux and Windows from the player's own copy.
 
 - Success: a player with only a controller changes every option of the port from the game's own pause or Options menu, in
   the game's own look, with the button pictures of the controller in hand.
-- Success: the launcher and the game change the same settings, and each option says whether it needs a restart.
+- Success: the launcher and the game change the same settings, and every option takes effect at once.
 - Non-goal: a second overlay menu that is not part of the game's own menus.

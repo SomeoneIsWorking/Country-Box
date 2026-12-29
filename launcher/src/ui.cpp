@@ -1617,7 +1617,6 @@ bool Ui::set_setting(const std::string &key, const std::string &value) {
         toast(ans["errors"][(size_t)0].s("The game refused that value."), art::kBad);
         return false;
     }
-    if (ans["restart"].truthy()) toast("Saved. It applies the next time the game starts.", art::kInfo);
     std::string now = value;
     if (ans["changed"].size() > 0) now = ans["changed"][(size_t)0]["value"].s(now.c_str());
     if (Json *cur = dump_row_value(dump_, key)) cur->type = Json::String, cur->str = std::move(now);
@@ -1759,7 +1758,6 @@ void Ui::draw_settings(ImVec2 mn, ImVec2 mx) {
             dl->AddText(fonts.small, fonts.small->FontSize, V(lx + 9 * s_, ty + 1 * s_), c, t);
             lx += ts.x + 28 * s_;
         };
-        if (row["restart"].truthy()) chip("next start", art::kInfo);
         if (row["set_by_env"].truthy()) chip("set outside", art::kWarn);
         // the value box
         float vcy = (v0.y + v1.y) * 0.5f;

@@ -281,17 +281,19 @@ void flip_rows(uint8_t *px, uint32_t w, uint32_t h) {
     free(tmp);
 }
 
-static void save_shot(const tex_t *t, const char *path) {
+// The part of the texture on the screen: the crop, or the whole texture while the game has set none.
+static void save_shot(const tex_t *t, const int crop[4], const char *path) {
     int fmt = t->d.format;
     int bgra = fmt == NVN_FORMAT_BGRA8 || fmt == NVN_FORMAT_BGRA8_SRGB;
     if (!bgra && fmt != NVN_FORMAT_RGBA8 && fmt != NVN_FORMAT_RGBA8_SRGB)
         rt_fatal("boot: --shot supports 8-bit RGBA and BGRA targets, the presented texture has NVN format %#x", fmt);
-    uint32_t w = t->d.width, h = t->d.height;
+    int cropped = crop[2] > 0 && crop[3] > 0;
+    uint32_t w = cropped ? (uint32_t)crop[2] : t->d.width, h = cropped ? (uint32_t)crop[3] : t->d.height;
     uint8_t *px = malloc(4ull * w * h);
     if (!px) rt_fatal("boot: out of memory for the shot");
     view_t view;
     memset(&view, 0, sizeof view);
-    NVNcopyRegion r = {.width = (int)w, .height = (int)h, .depth = 1};
+    NVNcopyRegion r = {.xoffset = cropped ? crop[0] : 0, .yoffset = cropped ? crop[1] : 0, .width = (int)w, .height = (int)h, .depth = 1};
     if (gfx_replay_async()) gfx_backend()->finish();   // the presented frame may still be queued for the replay
     gfx_backend()->read_texels(t, &view, &r, px, 4ull * w, 4ull * w * h);
     flip_rows(px, w, h);
@@ -482,7 +484,7 @@ static void series_shot(const tex_t *t, uint64_t n) {
 // A --seconds run ends at the first present after the world clock (game time since the save's first frame,
 // frame_step_world_us) passed S seconds, so a run covers the same game time at any frame rate; any other frame is
 // counted by the back end only.
-void rt_frame_presented(const tex_t *t, uint64_t n) {
+void rt_frame_presented(const tex_t *t, const int crop[4], uint64_t n) {
     const RtConfig *cfg = rt_config();
     series_shot(t, n);
     ring_shot(t, n);
@@ -491,16 +493,16 @@ void rt_frame_presented(const tex_t *t, uint64_t n) {
     level_done |= dktf_tools_frame(n);      // Country-Box: CB_TF_WARP's level ended / CB_TF_MEASURE (ov_dktf.c)
     int tour_end = 0;
     const char *tour_shot = options_tour_present(&tour_end);   // Country-Box: CB_OPTIONS_TOUR
-    if (tour_shot) save_shot(t, tour_shot);
+    if (tour_shot) save_shot(t, crop, tour_shot);
     level_done |= tour_end;
     const char *spike_shot = rt_spike_shot();   // Country-Box: CB_SPIKE_SHOTS, the frame a spike produced
-    if (spike_shot) save_shot(t, spike_shot);
+    if (spike_shot) save_shot(t, crop, spike_shot);
     int64_t w = cfg->seconds ? frame_step_world_us() : -1;
     if (!level_done && (w < 0 || (double)w < cfg->seconds * 1e6)) return;
     if (!level_done) dkcr_tools_finish("time limit");
-    if (cfg->shot) save_shot(t, cfg->shot);
+    if (cfg->shot) save_shot(t, crop, cfg->shot);
     const char *end_shot = getenv("CB_END_SHOT");   // Country-Box: the last frame, without --shot's synchronous builds
-    if (end_shot && *end_shot) save_shot(t, end_shot);
+    if (end_shot && *end_shot) save_shot(t, crop, end_shot);
     GfxStats g = gfx_stats();
     rt_logf("boot: frames %llu presented (nvn calls %llu, distinct %llu, unimplemented %llu, validation errors %llu, "
            "shader failures %llu, draws skipped %llu)\n", (unsigned long long)g.frames,

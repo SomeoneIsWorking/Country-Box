@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-ROW_FIELDS = {'key', 'label', 'description', 'type', 'value', 'default', 'restart', 'set_by_env', 'unavailable', 'cfg'}
+ROW_FIELDS = {'key', 'label', 'description', 'type', 'value', 'default', 'set_by_env', 'unavailable', 'cfg'}
 fails = 0
 
 

@@ -533,8 +533,6 @@ static void step_row(Cpu *c, Ctx *x, int dir) {
     const SettingRow *r = i >= 0 && i < ROWS ? settings_page_row(x->cat, i) : NULL;
     if (!r || !settings_step(r, dir)) return;
     fill_row(c, x, i);
-    // the planks have no room for a note and the game's font no star: the page's title says it
-    set_label(c, x->page_title, settings_needs_restart(r) ? "AFTER RESTART" : settings_page_title(x->cat));
 }
 
 // The game's handler of a plank, run with one of the controller's panel fields pointing at our panel: the game opens it

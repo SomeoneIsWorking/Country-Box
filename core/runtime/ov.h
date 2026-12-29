@@ -11,5 +11,7 @@
 
 // ---- ov_system.c
 extern uint32_t ov_oe_perf_config[2];     // SetPerformanceConfiguration's last request per PerformanceMode (ov_system.c)
+void ov_operation_mode_follow(void);       // at every present, on the presenting guest thread: MP4_OPERATION_MODE is live
+void ov_display_resolution_changed(void);  // ov_mp4.c: signals the event of GetDefaultDisplayResolutionChangeEvent
 int ov_handheld(void);                     // MP4_OPERATION_MODE=handheld (default docked); fatal on another value
 const char *ov_language(void);             // the game's language, a Switch language code ("en-US", "zh-Hans", ...)

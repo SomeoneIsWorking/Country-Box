@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "cfg.h"
 #include "host.h"
 #include "platform/platform.h"
 
@@ -11,7 +12,7 @@
 
 static char g_name[64];               // the page asked for
 static volatile int32_t g_left = -1;   // presents to its picture; -1: none asked for
-static volatile int32_t g_saved, g_end;
+static volatile int32_t g_saved, g_end, g_change = -1;
 
 static const char *folder(void) {
     const char *e = getenv("CB_OPTIONS_TOUR");
@@ -36,11 +37,39 @@ int options_tour_shot(const char *name) {
 
 void options_tour_end(void) {
     rt_log("options tour: every page seen");
-    plat_atomic_xchg(&g_end, 1);
+    plat_atomic_xchg(&g_change, 0);
+}
+
+// After the pages, each picture option is changed while the game runs, with a picture of what it then draws.
+static const struct { const char *name, *key, *value; } k_changes[] = {
+    {"live-1-720", "MP4_OPERATION_MODE", "handheld"}, {"live-2-1080", "MP4_OPERATION_MODE", "docked"},
+    {"live-3-native", "MP4_ASPECT", "native"},        {"live-4-native-720", "MP4_OPERATION_MODE", "handheld"},
+    {"live-5-fit-720", "MP4_ASPECT", "fit"},          {"live-6-aniso", "MP4_ANISOTROPY", "16"},
+    {"live-7-1080", "MP4_OPERATION_MODE", "docked"},
+};
+#define CHANGES (int)(sizeof k_changes / sizeof k_changes[0])
+#define SETTLE 60   // presents a change gets to show itself
+
+static void change(void) {
+    static int done = -1, wait;
+    int i = g_change;
+    if (i < 0 || g_left >= 0) return;
+    if (i == CHANGES) {
+        g_end = 1;
+    } else if (done != i) {
+        rt_log("options tour: %s=%s", k_changes[i].key, k_changes[i].value);
+        cfg_set(k_changes[i].key, k_changes[i].value);
+        done = i, wait = SETTLE;
+    } else if (wait > 0) {
+        wait--;
+    } else if (options_tour_shot(k_changes[i].name)) {
+        g_change = i + 1;
+    }
 }
 
 const char *options_tour_present(int *end) {
     static char path[1100];
+    change();
     *end = g_end;
     if (g_left < 0) return NULL;
     if (g_left > 0) {

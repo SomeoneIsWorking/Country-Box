@@ -31,6 +31,7 @@
 #include "cfg.h"
 #include "platform/platform.h"
 #include "fs.h"
+#include "gfx.h"
 #include "host.h"
 #include "ov.h"
 #include "savestate.h"
@@ -47,18 +48,26 @@ static void need(int ok, const char *what) {
 static const char *caller(Cpu *c, char *buf, int n) { return ldr_describe(c->x[30] - 4, buf, n); }
 
 // ==== nn::oe (services.c)
-// MP4_OPERATION_MODE, read once: 1 handheld (OperationMode 0, PerformanceMode Normal 0), 0 docked (1, Boost 1).
+// The mode the game was last told, from MP4_OPERATION_MODE: 1 handheld (OperationMode 0, PerformanceMode Normal 0),
+// 0 docked (1, Boost 1), -1 before the first question.
+static volatile int32_t handheld_told = -1;
+static int handheld_setting(void) {
+    const char *e = cfg_value("MP4_OPERATION_MODE");
+    if (!strcmp(e, "docked")) return 0;
+    if (!strcmp(e, "handheld")) return 1;
+    rt_fatal("MP4_OPERATION_MODE must be docked or handheld, not '%s'", e);
+}
+
+static void log_mode(int h) {
+    rt_log("oe: operation mode reported to the game: %s", h ? "handheld (performance normal)" : "docked (performance boost)");
+}
+
 int ov_handheld(void) {
-    static volatile int32_t v = -1;
-    int32_t h = v;
+    int32_t h = handheld_told;
     if (h < 0) {
-        const char *e = cfg_value("MP4_OPERATION_MODE");
-        if (!strcmp(e, "docked")) h = 0;
-        else if (!strcmp(e, "handheld")) h = 1;
-        else rt_fatal("MP4_OPERATION_MODE must be docked or handheld, not '%s'", e);
-        if (plat_atomic_cas(&v, h, -1) == -1)
-            rt_log("oe: operation mode reported to the game: %s", h ? "handheld (performance normal)"
-                                                                  : "docked (performance boost)");
+        h = handheld_setting();
+        if (plat_atomic_cas(&handheld_told, h, -1) == -1) log_mode(h);
+        h = handheld_told;
     }
     return (int)h;
 }
@@ -186,6 +195,22 @@ static volatile int32_t notify_resume, notify_operation, notify_performance;
 static void ov_resume_enabled(Cpu *c) { plat_atomic_xchg(&notify_resume, (int32_t)(arg_x(c, 0) & 0xff)); }
 static void ov_operation_enabled(Cpu *c) { plat_atomic_xchg(&notify_operation, (int32_t)(arg_x(c, 0) & 0xff)); }
 static void ov_performance_enabled(Cpu *c) { plat_atomic_xchg(&notify_performance, (int32_t)(arg_x(c, 0) & 0xff)); }
+
+// Docks or undocks the console when the setting changed: the messages and the event it sends, which make the game resize
+// its picture itself.
+void ov_operation_mode_follow(void) {
+    static unsigned seen;
+    unsigned v = cfg_version();
+    if (v == seen) return;
+    seen = v;
+    int h = handheld_setting();
+    if (h == ov_handheld()) return;
+    plat_atomic_xchg(&handheld_told, h);
+    log_mode(h);
+    if (notify_operation) oe_push_message(OE_MSG_OPERATION_MODE_CHANGED);
+    if (notify_performance) oe_push_message(OE_MSG_PERFORMANCE_MODE_CHANGED);
+    ov_display_resolution_changed();
+}
 
 // ==== nn::oe, applet, am, prepo, nfp, err (applet_host.c)
 static PlatMutex lock = PLAT_MUTEX_INIT;

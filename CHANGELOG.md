@@ -3,10 +3,11 @@
 ## 1.0.12.2 — 2026-12-29 (SomeoneIsWorking's fork)
 
 - **The port's options are inside both games** — **Options → PC OPTIONS**, from the pause menu, the map and the title, made
-  of the game's own planks and used with the controller. They are the same settings as in the launcher. Most change at once;
-  these wait for the next start and say so: the resolution, anisotropic filtering and, in Tropical Freeze, the
-  aspect ratio.
+  of the game's own planks and used with the controller. They are the same settings as in the launcher.
   In Returns HD they need the game's 1.1.0 update; without it the launcher and Select+Start have them.
+- **Every option takes effect at once** — the resolution, anisotropic filtering and Tropical Freeze's aspect ratio too,
+  which used to wait for the next start.
+- **Two players at 720p** — a second controller now works at that resolution as well.
 - **`--title returns` and `--title freeze`** start a game directly, the same as `--returns` and `--freeze`.
 - **The options have the names PC games use** (Resolution, VSync, Upscaling, Aspect ratio and so on).
 - **Only the options a PC game has are shown**, in the launcher and in the overlay menu (Select+Start): the renderer's test

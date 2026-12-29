@@ -13,7 +13,7 @@ they are wanted inside both games.
 - No convoluted overlay menu and no separate menu beside the game's own. If a game's menu cannot hold them, the reason
   is shown with evidence and the simplest menu opens from the pause screen.
 - The launcher and the game share one owner of the settings.
-- It is plain which options apply at once and which need a restart.
+- Every option applies at once (plan 0006, which replaced the restart notes asked for at first).
 - What Gears of War (COGBox) and Wind Waker HD can use as well is shared, not written three times.
 
 - Only what a PC game offers, in the games and in the launcher (rule for all ports, 2026-12-29): the renderer's own
@@ -35,11 +35,8 @@ game's Options screen, which opens pages cloned from the game's own.
 
 ## Seen on 2026-12-29 (pictures from `CB_OPTIONS_TOUR`, hidden run on the Ally)
 
-- Returns HD: PC OPTIONS and its four pages, every word and value inside its place, no empty row on MORE. A changed option
-  that waits for a restart turns the page's title into AFTER RESTART.
-- Tropical Freeze: four planks in a level, six on the map with room above BACK, and the four pages. An option that waits for
-  a restart has a star, and the bottom line says what it means.
-- Waiting for a restart: Resolution and Anisotropic filtering, in Tropical Freeze also Aspect ratio.
+- Returns HD: PC OPTIONS and its four pages, every word and value inside its place, no empty row on MORE.
+- Tropical Freeze: four planks in a level, six on the map with room above BACK, and the four pages.
 - The title's logo behind Returns HD's pictures belongs to the tour only: a player opens Options from the Start Game
   screen or the pause menu, where the logo is gone.
 - Rows 3 and 4 in Tropical Freeze have their arrows a little further out: issue 0005.
@@ -49,6 +46,6 @@ game's Options screen, which opens pages cloned from the game's own.
 
 - [x] Returns HD: every option reachable, on by default
 - [x] Tropical Freeze: every option reachable, on by default
-- [x] Restart shown on each option
+- [x] Every option at once: plan 0006
 - [ ] Button pictures: the games' own Switch pictures are shown; the `port-assets` ones are not used yet
 - [ ] Released, both installs updated

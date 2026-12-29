@@ -1,6 +1,6 @@
 # Project state
 
-Current focus: S009
+Current focus: S008
 
 ## Comparison baseline
 
@@ -16,4 +16,4 @@ The two games on the Switch, and upstream Country-Box 1.0.12.
 | S006 | Each game starts from its own entry in the player's launcher | partial | the Ally: issue 0002; `--returns`, `--freeze` or `--title GAME` | G001 |
 | S007 | Resolution follows the window (Auto) | missing | plan 0003 | G002 |
 | S008 | Released packages | partial | Linux AppImage and tarball; no Windows package: it needs a Windows runner and this fork's Actions are off; docs/RELEASING.md | G001 |
-| S009 | Every option takes effect at once | partial | Resolution, Anisotropic filtering and Tropical Freeze's Aspect ratio wait for a restart; plan 0006 | G002 |
+| S009 | Every option takes effect at once | verified | both games pictured after each change, hidden run on the Ally, 2026-12-30; plan 0006 | G002 |

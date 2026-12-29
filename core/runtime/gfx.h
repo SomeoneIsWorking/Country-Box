@@ -161,7 +161,7 @@ uint64_t nvn_proc_address(const char *name);               // synthetic host add
 typedef struct { uint64_t frames, nvn_calls, nvn_distinct, unimplemented, validation_errors, shader_failures,
                  draws_skipped; } GfxStats;
 GfxStats gfx_stats(void);
-void rt_frame_presented(const tex_t *t, uint64_t n);       // boot.c: --frames N ends the run after the Nth present
+void rt_frame_presented(const tex_t *t, const int crop[4], uint64_t n);       // boot.c: --frames N ends the run after the Nth present
 void rt_shot_ring_dump(void);                              // boot.c: writes the MP4_SHOT_RING frames (P in the window)
 void vk_dump_arm(uint64_t frame);                          // vk_dump.c: MP4_DUMP=when picks its frame (boot.c ring_shot)
                                                            // (saves --shot first through read_texels)

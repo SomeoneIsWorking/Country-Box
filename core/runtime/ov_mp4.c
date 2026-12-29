@@ -34,12 +34,16 @@ static void ov_default_display_resolution(Cpu *c) {
 }
 
 // void GetDefaultDisplayResolutionChangeEvent(os::SystemEvent *event): the event the applet manager signals when the
-// output size changes; the SystemEvent class holds its SystemEventType as its first member, and the host binds one
-// that never fires, as ov_system.c does for nfp's availability event.
+// output size changes; the SystemEvent class holds its SystemEventType as its first member.
+static uint64_t resolution_event;
 static void ov_default_display_resolution_event(Cpu *c) {
     uint64_t ev = arg_x(c, 0);
     if (!ev) rt_fatal("nn::oe::GetDefaultDisplayResolutionChangeEvent: null event");
     kern_bind_system_event(c, ev, 0);
+    resolution_event = ev;
+}
+void ov_display_resolution_changed(void) {
+    if (resolution_event) kern_signal_system_event(resolution_event);
 }
 
 HOST_OVERRIDE("_ZN2nn2oe27GetPerformanceConfigurationENS0_15PerformanceModeE", ov_get_performance_config);

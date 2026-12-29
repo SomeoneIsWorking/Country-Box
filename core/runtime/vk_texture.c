@@ -2179,6 +2179,24 @@ void vk_sampler_anisotropy_init(const VkCtx *c) {
         ? fminf((float)level, c->props.limits.maxSamplerAnisotropy) : 1;
 }
 
+void vk_sampler_anisotropy_follow(void) {
+    static unsigned seen;
+    unsigned v = cfg_version();
+    if (v == seen) return;
+    seen = v;
+    const VkCtx *c = vk_ctx();
+    if (!c) return;
+    lock();
+    float was = sampler_anisotropy;
+    vk_sampler_anisotropy_init(c);
+    if (sampler_anisotropy != was) {
+        for (int i = 0; i < nsslots; i++) sslots[i].sa = VK_NULL_HANDLE;
+        __atomic_store_n(&samp_gen, samp_gen + 1, __ATOMIC_RELEASE);
+        rt_log("vk: anisotropic filtering %.0fx -> %.0fx", was, sampler_anisotropy);
+    }
+    unlock();
+}
+
 VkSampler vk_sampler_aniso_by_id_locked(int id) {
     VkCtx *c = vk_ctx();
     if (!c || id < 0 || id >= nsslots || !sslots[id].used) return VK_NULL_HANDLE;
