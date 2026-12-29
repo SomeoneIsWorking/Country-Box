@@ -1,0 +1,15 @@
+# Project state
+
+Current focus: S003
+
+## Comparison baseline
+
+The two games on the Switch, and upstream Country-Box 1.0.12.
+
+| ID | Capability | State | Evidence or gap | Goals |
+|---|---|---|---|---|
+| S001 | Games read in place from NSP or XCI | verified | 1.0.12.1, both games loaded level 1-1 from the packages | G001 |
+| S002 | One settings model for the launcher and the game | verified | `core/runtime/settings.c`; the launcher uses `--settings-dump` and `--settings-set` | G002 |
+| S003 | Options inside Returns HD's own Options menu | partial | `core/runtime/dkcr_options.c`, off by default, not every option; plan 0001 | G002 |
+| S004 | Options inside Tropical Freeze's own Options menu | partial | `core/runtime/dktf_options.c`, off by default; plan 0001 | G002 |
+| S005 | Button pictures of the controller in hand | partial | to be checked in both games; plan 0001 | G002 |

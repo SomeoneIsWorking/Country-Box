@@ -1,0 +1,30 @@
+---
+id: 0001
+title: The port's options inside both games' own menus
+status: in-progress
+created: 2026-12-29
+---
+
+Asked for by the user on 2026-12-29 (Fedora): the options of the port can so far be reached only from the launcher, and
+they are wanted inside both games.
+
+- They belong in the game's own pause or Options menu, look like it, and work with the controller.
+- Button pictures are the right ones for the controller, from the shared `port-assets` set.
+- No convoluted overlay menu and no separate menu beside the game's own. If a game's menu cannot hold them, the reason
+  is shown with evidence and the simplest menu opens from the pause screen.
+- The launcher and the game share one owner of the settings.
+- It is plain which options apply at once and which need a restart.
+- What Gears of War (COGBox) and Wind Waker HD can use as well is shared, not written three times.
+
+## Design
+
+`core/runtime/settings.c` stays the one owner of the options. `dkcr_options.c` and `dktf_options.c` add one plank to each
+game's Options screen, which opens pages cloned from the game's own.
+
+## Progress
+
+- [ ] Returns HD: every option reachable, on by default
+- [ ] Tropical Freeze: every option reachable, on by default
+- [ ] Restart shown on each option
+- [ ] Button pictures
+- [ ] Released, both installs updated
