@@ -51,4 +51,4 @@ game's Options screen, which opens pages cloned from the game's own.
   2026-12-30). `port-assets` has no PlayStation or keyboard set, so other pads keep the games' own; so do the few pictures
   with no Xbox counterpart (SL, SR, the wiggled stick, the "/" and "+" between two buttons).
 - [ ] The pages and the button pictures seen by the user with a real controller
-- [x] Released as 1.0.12.2 on 2026-12-30, installed on the PC and the Ally
+- [x] Released as 1.0.12.2 and, with the button pictures, 1.0.12.3 on 2026-12-30; installed on the PC and the Ally
