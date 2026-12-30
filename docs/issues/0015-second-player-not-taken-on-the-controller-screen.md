@@ -17,5 +17,7 @@ picking up another one, so that controller became player 1's and the game never 
 Fix: the game says when it waits and for how many (`FE.NXInput.mode` and `playersCount`, read by `dkcr_coop.c`). While it waits for two,
 L + R together on another controller joins as player 2, and no other press takes player 1's place. Start joins as before.
 
+The one hook more could reach the table's 32 on 1.0.0, so `rt_base.c` holds 64.
+
 Checked by `core/tests/runtime_checks.py pads` and in the game: two virtual gamepads join on that screen and both play in a level.
 Not looked at: whether Tropical Freeze has such a screen.

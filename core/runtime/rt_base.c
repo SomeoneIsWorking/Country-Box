@@ -253,7 +253,7 @@ static void break_init(void) {
 // body: it may change registers or memory and let the body run (returns 0), or return for it (returns 1, x0 the
 // result; the lifted caller reloads its registers from the Cpu after the call). Slots are never compacted, so a
 // thread that read the count sees valid entries; a removed hook's slot keeps addr 0.
-#define ENTRY_HOOKS_MAX 32
+#define ENTRY_HOOKS_MAX 64
 static struct { volatile uint64_t addr; RtEntryHook fn; void *arg; } g_hooks[ENTRY_HOOKS_MAX];
 static volatile int32_t g_nhooks;
 static PlatMutex g_hook_lock = PLAT_MUTEX_INIT;
