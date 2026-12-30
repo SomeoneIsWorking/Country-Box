@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.12.6 — 2026-12-31 (SomeoneIsWorking's fork)
+
 - **Smooth on a handheld connected to a 4K television** — **AMD FSR 1** has an **Auto** choice, the default: with **Resolution**
   on Auto, an integrated GPU draws at most 1080 lines and FSR scales them up to the screen. Returns HD drew full 4K there and
   ran at 45 frames a second on a ROG Ally. A size or quality picked by hand stays exact.
