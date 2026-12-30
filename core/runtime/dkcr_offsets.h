@@ -30,6 +30,8 @@ typedef struct {
     uint64_t fn_set_anchored_pos;   // RectTransform.set_anchoredPosition_Injected(ref Vector2)
     uint64_t fn_size_delta;   // RectTransform.get_sizeDelta_Injected(out Vector2)
     uint64_t fn_set_size_delta;   // RectTransform.set_sizeDelta_Injected(ref Vector2)
+    uint64_t fn_image_sprite;   // UnityEngine.UI.Image.get_sprite()
+    uint64_t fn_set_image_sprite;   // UnityEngine.UI.Image.set_sprite(Sprite)
     uint64_t fn_in_children;   // Component.GetComponentInChildren(Type, bool includeInactive)
     uint64_t fn_type_from_handle;   // Type.GetTypeFromHandle(RuntimeTypeHandle)
     uint64_t fn_alloc_string;   // String.FastAllocateString(int)
@@ -117,6 +119,8 @@ static const DkcrOff dkcr_off_100 = {
     .fn_set_anchored_pos = 0x40e9830ull,
     .fn_size_delta = 0x40e9920ull,
     .fn_set_size_delta = 0x40e9a10ull,
+    .fn_image_sprite = 0x41f48b0ull,
+    .fn_set_image_sprite = 0x41e1820ull,
     .fn_in_children = 0x40d2a80ull,
     .fn_type_from_handle = 0x3d1bf80ull,
     .fn_alloc_string = 0x3b79090ull,
@@ -199,6 +203,8 @@ static const DkcrOff dkcr_off_110 = {
     .fn_set_anchored_pos = 0x5052490ull,
     .fn_size_delta = 0x50525c0ull,
     .fn_set_size_delta = 0x50526e0ull,
+    .fn_image_sprite = 0x51ee440ull,
+    .fn_set_image_sprite = 0x51dba90ull,
     .fn_in_children = 0x50353e0ull,
     .fn_type_from_handle = 0x4b9b440ull,
     .fn_alloc_string = 0x49ef080ull,

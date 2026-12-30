@@ -4,11 +4,13 @@
 
 ## 1.0.12.5 — 2026-12-30 (SomeoneIsWorking's fork)
 
-- **Two players** — a new option, in PC OPTIONS (CONTROLS) and the launcher, lets a second controller join. It was hidden behind
-  `MP4_COOP=1` before. **Trigger rumble** moved to MORE; the menu language is in the launcher and the Select+Start menu.
+- **A second controller joins with Start** — in both games, with nothing to turn on: Start (+) on another controller makes it
+  player 2, and holding Start leaves again. Alone, any controller can be picked up in the middle of a game. Player 2's place is
+  kept for half a minute when that controller drops out.
 - **Returns HD 1.0.0: co-op repaired** — two players who land on one enemy both bounce, as with the game's 1.1.0 update. New,
   and not yet tried in a full level.
 - **Returns HD 1.0.0 has PC OPTIONS** in its own menu too.
+- **Returns HD's added menus** — the planks in the middle have the middle planks' shape.
 
 ## 1.0.12.4 — 2026-12-30 (SomeoneIsWorking's fork)
 

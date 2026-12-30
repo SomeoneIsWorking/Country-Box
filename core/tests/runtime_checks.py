@@ -2,6 +2,7 @@
 """Build and run small checks of the shipping runtime sources (Linux); no game files are needed.
 
   coop   coop_check.c: two players land on one enemy (dkcr_coop.c, Returns HD 1.0.0)
+  pads   pads_check.c: which controller is whose, joining and leaving (pad_players.c, SDL's virtual gamepads)
   size   size_check.c: the picture's size follows a window that is resized (render_size.c, a hidden SDL window)
 
 Programs go to core/build/test/. Exit code 0 when every check passes.
@@ -14,13 +15,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = {
     'coop': (['tests/coop_check.c', 'runtime/dkcr_coop.c'], []),
+    'pads': (['tests/pads_check.c', 'runtime/pad_players.c'], ['-lSDL3']),
     'size': (['tests/size_check.c', 'runtime/render_size.c'], ['-lSDL3']),
 }
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('checks', nargs='*', metavar='CHECK', help='coop, size (default: both)')
+    ap.add_argument('checks', nargs='*', metavar='CHECK', help='coop, pads, size (default: all)')
     ap.add_argument('--cc', default='clang', help='C compiler (default clang)')
     args = ap.parse_args()
     if unknown := set(args.checks) - set(CHECKS):

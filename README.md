@@ -36,8 +36,8 @@ straight from the player's own packages, so no extracted copy of 7 to 13 GB has 
 | Donkey Kong Country Returns HD | 1.0.0; 1.1.0 | US | `01009D901BC56000` |
 | Donkey Kong Country: Tropical Freeze | 1.0.0; 1.0.2 | US | `0100C1F0051B6000` |
 
-Returns HD 1.0.0 draws at 1920x1080 only; the other resolutions need its 1.1.0 update. For co-op, turn on **Two players** in
-the options.
+Returns HD 1.0.0 draws at 1920x1080 only; the other resolutions need its 1.1.0 update. For
+two players, press Start (+) on the second controller; holding Start leaves again.
 
 Other regions usually ship the same files on Switch; the launcher checks your copy and tells you if it matches.
 

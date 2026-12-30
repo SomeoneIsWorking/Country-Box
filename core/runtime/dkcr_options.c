@@ -235,6 +235,7 @@ static void describe_children(Cpu *c, uint64_t parent) {
 }
 
 static uint64_t g_tmp_type;   // System.Type of TMP_Text
+static uint64_t g_graphic_type;   // ... and of MaskableGraphic, the base of TMP_Text and Image
 
 // The hierarchy under t, with the labels and texts it holds (discovery; CB_NATIVE_OPTIONS=log).
 static void dump_tree(Cpu *c, uint64_t t, int depth) {
@@ -283,6 +284,8 @@ static void describe(Cpu *c, uint64_t ctrl) {
 }
 
 // ---- our pages
+#define FN_IMAGE_SPRITE (dkcr_off()->fn_image_sprite)         // UI.Image.get_sprite()
+#define FN_SET_IMAGE_SPRITE (dkcr_off()->fn_set_image_sprite)     // UI.Image.set_sprite(Sprite)
 #define FN_FIND (dkcr_off()->fn_find)                 // Transform.Find(string path)
 #define FN_SET_ACTIVE (dkcr_off()->fn_set_active)           // GameObject.SetActive(bool)
 #define FN_TMP_SET_TEXT (dkcr_off()->fn_tmp_set_text)         // TMP_Text.set_text(string)
@@ -392,6 +395,35 @@ static uint64_t independent(uint64_t panel, uint32_t action) {
     return 0;
 }
 
+// The parts of a plank that have its outline.
+static const char *const k_planks[] = {"ButtonGraphics", "ButtonGraphics/SelectionHighlight", "Effects/fe_boardglow.GPSM"};
+enum { PLANK_PARTS = sizeof k_planks / sizeof *k_planks };
+
+static uint64_t plank_image(Cpu *c, uint64_t button, int part) {
+    uint64_t t = find(c, button, k_planks[part]), image = t ? call(c, FN_GET_COMPONENT, 1, t, g_graphic_type, 0) : 0;
+    return ok_ptr(image) && !strcmp(class_name(image), "Image") ? image : 0;
+}
+
+// The game draws a menu's first, middle and last plank differently.
+typedef struct { uint64_t middle[PLANK_PARTS], last[PLANK_PARTS]; } Outlines;
+
+static void outlines_of(Cpu *c, uint64_t panel, Outlines *o) {
+    for (int k = 0; k < PLANK_PARTS; k++) {
+        uint64_t middle = plank_image(c, button_at(panel, 1), k), last = plank_image(c, button_at(panel, count_of(panel) - 1), k);
+        o->middle[k] = middle ? call(c, FN_IMAGE_SPRITE, 0, middle, 0, 0) : 0;
+        o->last[k] = last ? call(c, FN_IMAGE_SPRITE, 0, last, 0, 0) : 0;
+    }
+}
+
+static void set_outlines(Cpu *c, uint64_t panel, const Outlines *o) {
+    uint32_t n = count_of(panel);
+    for (uint32_t i = 1; i < n; i++)
+        for (int k = 0; k < PLANK_PARTS; k++) {
+            uint64_t image = plank_image(c, button_at(panel, i), k), sprite = i + 1 < n ? o->middle[k] : o->last[k];
+            if (image && sprite) call(c, FN_SET_IMAGE_SPRITE, 1, image, sprite, 0);
+        }
+}
+
 // A row of ours: the Audio page's plank (600 wide) made wider, its label and value apart and with room for whole words.
 #define ROW_WIDER 1.65f
 static void place_row(Cpu *c, uint64_t row) {
@@ -401,10 +433,9 @@ static void place_row(Cpu *c, uint64_t row) {
         {"Effects/motionlines03_lite", 455, 0}, {"Effects/motionlines03_lite (01)", -455, 0},
         {"Effects/motionlines03_lite (02)", 415, 0}, {"Effects/motionlines03_lite (03)", -415, 0},
     };
-    static const char *const planks[] = {"ButtonGraphics", "ButtonGraphics/SelectionHighlight", "Effects/fe_boardglow.GPSM"};
     float at[3], size[3];
-    for (size_t i = 0; i < sizeof planks / sizeof *planks; i++) {
-        uint64_t t = find(c, row, planks[i]);
+    for (size_t i = 0; i < PLANK_PARTS; i++) {
+        uint64_t t = find(c, row, k_planks[i]);
         if (!t) continue;
         vec_out(c, FN_SIZE_DELTA, t, size);   // 0: stretched with its parent
         if (size[0] > 1) vec2_in(c, FN_SET_SIZE_DELTA, t, size[0] * ROW_WIDER, size[1]);
@@ -420,6 +451,8 @@ static void place_row(Cpu *c, uint64_t row) {
 }
 
 static void build(Cpu *c, Ctx *x) {
+    Outlines looks;
+    outlines_of(c, x->opt_panel, &looks);
     // the categories page, from the options panel before our plank is added to it
     x->cat_panel = clone_panel(c, x->opt_panel, "CB_PcOptionsPanel");
     if (x->cat_panel) {
@@ -452,6 +485,7 @@ static void build(Cpu *c, Ctx *x) {
                 store_ptr(b + BUTTON_ON_CLICK_EARLY, LD64(first + BUTTON_ON_CLICK_EARLY));
             }
         }
+        set_outlines(c, x->cat_panel, &looks);
     }
     // one category's page, from the Audio panel (its rows: label, value, arrows), with rows added to four
     x->page = clone_panel(c, LD64(x->ctrl + OPT_AUDIO_PANEL), "CB_PcOptionsPage");
@@ -465,12 +499,14 @@ static void build(Cpu *c, Ctx *x) {
             uint64_t vt = find(c, x->rows[i], "ButtonGraphics/ValueTxt");
             x->values[i] = vt ? call(c, FN_GET_COMPONENT, 1, vt, g_tmp_type, 0) : 0;
         }
+        set_outlines(c, x->page, &looks);
         fill_page(c, x);
     }
     // our plank on the game's options panel
     uint32_t n = count_of(x->opt_panel);
     x->plank = add_button(c, x->opt_panel, button_at(x->opt_panel, n - 1), "CB_PcOptions");
     set_label(c, label_of(c, x->plank), PC_OPTIONS_LABEL);
+    set_outlines(c, x->opt_panel, &looks);
     rt_log("options: PC OPTIONS plank %#llx, categories %#llx (%u planks), page %#llx (%u rows)", (unsigned long long)x->plank,
            (unsigned long long)x->cat_panel, x->cat_panel ? count_of(x->cat_panel) : 0, (unsigned long long)x->page,
            x->page ? count_of(x->page) : 0);
@@ -673,6 +709,7 @@ static int hook_initialize(Cpu *c, void *arg) {
     uint64_t lt = LD64(ctrl + OPT_RUMBLE_ACTIVE);
     if (!g_lt_type) g_lt_type = type_named(c, lt, "LocalizationTarget");   // m_rumbleActive: a CommonLocalizationTarget
     if (!g_tmp_type) g_tmp_type = type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "TMP_Text");
+    if (!g_graphic_type) g_graphic_type = type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "MaskableGraphic");
     if (g_mode == 2) describe(c, ctrl);
     if (g_mode == 2 && g_lt_type && g_tmp_type) {
         rt_log("options: audio panel:");
@@ -701,6 +738,7 @@ static int hook_activate_options(Cpu *c, void *arg) {
     regs_save(c, &saved);
     if (!g_lt_type) g_lt_type = type_named(c, LD64(ctrl + OPT_RUMBLE_ACTIVE), "LocalizationTarget");
     if (!g_tmp_type) g_tmp_type = type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "TMP_Text");
+    if (!g_graphic_type) g_graphic_type = type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "MaskableGraphic");
     setup(c, ctrl);
     return regs_back(c, &saved);
 }

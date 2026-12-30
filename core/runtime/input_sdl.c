@@ -23,18 +23,18 @@
 #include "input.h"
 #include "input_map.h"
 #include "nvn_api.h"
+#include "pad_players.h"
 #include "platform/platform.h"
 #include "ui/menu.h"
 #include "vk.h"
 
-enum { STICK_MAX = 32767, STICK_DIR = 16384, TRIGGER_ON = 16384, RESCAN_MS = 1000 };
+enum { STICK_MAX = 32767, STICK_DIR = 16384, TRIGGER_ON = 16384 };
 
 static PlatMutex lock = PLAT_MUTEX_INIT;
 static int state;                    // 0 not started, 1 running, -1 disabled or SDL failed
-static SDL_Gamepad *pad;
-static SDL_Gamepad *pad2;            // Country-Box co-op: the second gamepad (player 2), NULL without one
-static uint64_t next_scan;
-static uint64_t next_scan2;          // ... and when to look for player 2's gamepad again
+// Country-Box: pad_players.c says whose gamepad is whose; both are taken over from it in pads_refresh
+static SDL_Gamepad *pad, *pad2;
+static SDL_JoystickID pad_id;        // player 1's, 0 without one
 static int pad_rumble;               // the open gamepad has rumble motors
 static int32_t pad_labels[4];        // ... and the labels of its south, east, west, north buttons (PAD_LABEL_*), any thread
 static int pad_east_a;               // ... and labels its east face button A (Nintendo layout under MP4_PAD_LAYOUT=auto)
@@ -350,22 +350,21 @@ static void stick(SDL_GamepadAxis ax, SDL_GamepadAxis ay, float dead, int32_t ou
     stick_of(pad, ax, ay, dead, out);
 }
 
-// Open the first gamepad when none is open or the open one went away; logs once per change.
-static void scan_pads(void) {
-    if (pad && SDL_GamepadConnected(pad)) return;
-    if (pad) {
-        SDL_CloseGamepad(pad); pad = NULL; sensor_pad = 0; sensor_ok = 0;
+// Under lock, state 1: the gamepads as they are now, and what player 1's can do when it is another one.
+static void pads_refresh(void) {
+    SDL_UpdateGamepads();
+    pad_players_update(plat_now_ns() / 1000000u);
+    pad = pad_player(0);
+    pad2 = pad_player(1);
+    SDL_JoystickID id = pad ? SDL_GetGamepadID(pad) : 0;
+    if (id == pad_id) return;
+    pad_id = id;
+    if (!pad) {
+        sensor_pad = 0; sensor_ok = 0;
         __atomic_store_n(&pad_layout_shown, -1, __ATOMIC_RELAXED);
         for (int i = 0; i < 4; i++) __atomic_store_n(&pad_labels[i], PAD_LABEL_NONE, __ATOMIC_RELAXED);
-        rt_log("input: gamepad disconnected");
+        return;
     }
-    int n = 0;
-    SDL_JoystickID *ids = SDL_GetGamepads(&n);
-    SDL_JoystickID p2 = pad2 ? SDL_GetGamepadID(pad2) : 0;
-    for (int i = 0; ids && i < n && !pad; i++)
-        if (ids[i] != p2) pad = SDL_OpenGamepad(ids[i]);
-    SDL_free(ids);
-    if (!pad) return;
     pad_rumble = SDL_GetBooleanProperty(SDL_GetGamepadProperties(pad), SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false);
     pad_east_a = SDL_GetGamepadButtonLabel(pad, SDL_GAMEPAD_BUTTON_EAST) == SDL_GAMEPAD_BUTTON_LABEL_A;
     for (int i = 0; i < 4; i++) {
@@ -432,7 +431,7 @@ static void start(void) {
     if (!SDL_Init(SDL_INIT_GAMEPAD)) { state = -1; rt_log("input: SDL gamepad init failed (%s), keyboard only", SDL_GetError()); }
     else state = 1;
     if (state == 1) {
-        scan_pads();
+        pads_refresh();
         if (!pad) rt_log("input: no gamepad (keyboard only until one is connected)");
     }
     if (state == -1) state = 2;   // keyboard only
@@ -460,9 +459,7 @@ static void gamepad_buttons(SDL_Gamepad *g, uint8_t pd[PAD_COUNT]) {
 
 // Under lock, state 1: the open gamepad's inputs by position (pd[PAD_*] != 0 held); 0 without a connected gamepad.
 static int pad_physical(uint8_t pd[PAD_COUNT]) {
-    uint64_t ms = plat_now_ns() / 1000000u;
-    if ((!pad || !SDL_GamepadConnected(pad)) && ms >= next_scan) { next_scan = ms + RESCAN_MS; scan_pads(); }
-    SDL_UpdateGamepads();
+    pads_refresh();
     if (!pad || !SDL_GamepadConnected(pad)) return 0;
     gamepad_buttons(pad, pd);
     return 1;
@@ -556,48 +553,19 @@ void input_poll(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_
     res_scan_input((*buttons >> B_ZL) & 1u);
 }
 
-// ---- Country-Box co-op: a second gamepad as player 2 (ov_input.c reports it as controller id 1, full-key). Buttons
-// and sticks only, with player 1's layout, bindings and dead zone; no keyboard, rumble or motion.
+// ---- Country-Box co-op: player 2's gamepad (ov_input.c reports it as controller id 1, full-key). Buttons and sticks
+// only, with player 1's layout, bindings and dead zone; no keyboard, rumble or motion.
 
-// Off by default (MP4_COOP, live), so a second device SDL sees as a gamepad (the Steam Deck's own controls plus an
-// external pad, a wheel) never turns a game into two players.
-static int coop_enabled(void) { return cfg_bool("MP4_COOP"); }
-
-static void close_pad2(void) {
-    SDL_CloseGamepad(pad2);
-    pad2 = NULL;
-    rt_log("input: player 2 gamepad disconnected");
-}
-
-// Under lock: open the first gamepad player 1 does not have when player 2 has none or its own went away.
-static void scan_pad2(void) {
-    if (pad2 && SDL_GamepadConnected(pad2)) return;
-    if (pad2) close_pad2();
-    if (!pad) return;   // player 1 takes the first gamepad
-    int n = 0;
-    SDL_JoystickID *ids = SDL_GetGamepads(&n), p1 = SDL_GetGamepadID(pad);
-    for (int i = 0; ids && i < n && !pad2; i++)
-        if (ids[i] != p1) pad2 = SDL_OpenGamepad(ids[i]);
-    SDL_free(ids);
-    if (pad2) rt_log("input: player 2 gamepad \"%s\"", SDL_GetGamepadName(pad2));
-}
-
-// Under lock: start the input side if needed and look for player 2's gamepad at most every RESCAN_MS.
-static void p2_refresh(void) {
+// Under lock: player 2's gamepad is there.
+static int p2_ready(void) {
     if (!state) start();
-    if (state != 1) return;
-    if (!coop_enabled()) {
-        if (pad2) close_pad2();
-        return;
-    }
-    uint64_t ms = plat_now_ns() / 1000000u;
-    if ((!pad2 || !SDL_GamepadConnected(pad2)) && ms >= next_scan2) { next_scan2 = ms + RESCAN_MS; scan_pad2(); }
+    if (state == 1) pads_refresh();
+    return state == 1 && pad2 && SDL_GamepadConnected(pad2);
 }
 
 int input_pad2_connected(void) {
     plat_mutex_lock(&lock);
-    p2_refresh();
-    int ok = state == 1 && pad2 && SDL_GamepadConnected(pad2);
+    int ok = p2_ready();
     plat_mutex_unlock(&lock);
     return ok;
 }
@@ -606,9 +574,7 @@ void input_poll_p2(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int
     uint64_t b = 0;
     int32_t sl[2] = {0, 0}, sr[2] = {0, 0};
     plat_mutex_lock(&lock);
-    p2_refresh();
-    if (state == 1 && pad2 && SDL_GamepadConnected(pad2)) {
-        SDL_UpdateGamepads();
+    if (p2_ready()) {
         uint8_t pd[PAD_COUNT] = {0};
         gamepad_buttons(pad2, pd);
         b = input_map_pad_buttons(pd, pad_layout_get());
