@@ -27,5 +27,5 @@ Owner: `core/runtime/pad_players.c`.
 
 - [x] The rule in a test (`core/tests/runtime_checks.py pads`)
 - [ ] Seen by the user with two controllers
-- [ ] Released and installed on the PC and the Ally; the stopgap line `coop = 1` in the Ally's `mp4.ini` removed
+- [x] Released as 1.0.12.5 and installed on the PC and the Ally, 2026-12-30; the stopgap line `coop = 1` in the Ally's `mp4.ini` removed
 - [ ] The menu
