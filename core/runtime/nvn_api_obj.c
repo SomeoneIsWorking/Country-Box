@@ -24,6 +24,7 @@
 #include "nvn_hmap.h"
 #include "nvn_tex.h"
 #include "ov.h"
+#include "render_size.h"
 
 // ---------- Descriptor pools
 // An NVN texture or sampler id indexes the pool bound with SetTexturePool / SetSamplerPool; the back end keeps one slot
@@ -122,6 +123,7 @@ NVN_API(nvnTextureBuilderSetSize2D) {
     b->d.width = (uint32_t)arg_x(c, 1);
     b->d.height = (uint32_t)arg_x(c, 2);
     b->d.depth = 1;
+    dkcr_window_image_size(c, &b->d.width, &b->d.height);
 }
 NVN_API(nvnTextureBuilderSetSize3D) {
     tex_builder_t *b = TB(c);
@@ -905,6 +907,8 @@ NVN_API(nvnQueuePresentTexture) {
     win_t *o = arg_p(c, 1);
     int idx = (int)arg_x(c, 2);
     ov_operation_mode_follow();
+    render_size_follow();
+    dkcr_screen_follow();
     movie_tick(c);   // ov_movie.c: hand over decoded movie frames that are due; needs the core, so before the wait
     NVN_BLOCKING();
     if (o->magic != NVN_WIN_MAGIC || idx < 0 || idx >= o->ntex || idx >= 4 || !o->tex[idx])

@@ -313,6 +313,12 @@ static void cfg_window_size(int *w, int *h) {
     *h = y;
 }
 
+void gfx_window_pixels(int *w, int *h) {
+    *w = __atomic_load_n(&g_px_w, __ATOMIC_ACQUIRE);
+    *h = __atomic_load_n(&g_px_h, __ATOMIC_ACQUIRE);
+    if (*w <= 0 || *h <= 0) cfg_window_size(w, h);
+}
+
 // Gamescope (the Steam Deck's Game Mode, or a nested session) shows one game window over the whole output and scales
 // a smaller one up: the window opens fullscreen there, so the swapchain is the panel's size and nothing is rendered
 // at 1080p only to be scaled down to 800 lines.

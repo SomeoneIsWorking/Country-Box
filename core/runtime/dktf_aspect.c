@@ -10,7 +10,7 @@
 // manager (16:9); gameplay code (camera pull-back and framing rules, screen-edge teleports) reads it through
 // CDisplayManager::GetAspectRatio (+0x2c9bdc).
 //
-// Here, live: the getters answer the setting's heights (16:10: 1200 docked, 720 handheld). A change is made on the
+// Here, live: the getters answer render_size.h's size, docked and handheld alike. A change is made on the
 // render thread before a frame (BeginTargetFrame) with what CGraphicsServerDevice::CreateContext does: SetupWindow makes
 // the window's textures anew (its smoothing pass samples them whole, so a crop is not enough) and hands the old ones to
 // the game's delayed killer, NRenderTargets::initialize makes the other targets anew.
@@ -37,6 +37,7 @@
 #include "dktf_offsets.h"
 #include "host.h"
 #include "platform/platform.h"
+#include "render_size.h"
 
 #define OFF_SCREEN_H (dktf_off()->screen_h)          // COsContext::GetScreenHeight()
 #define OFF_HH_FULL_H (dktf_off()->hh_full_h)
@@ -55,12 +56,19 @@ static uint64_t g_context;            // CGraphicsContext_NVN: its sizes for doc
 static uint64_t g_device, g_window;   // SetupWindow's other arguments
 static volatile int32_t g_native;     // the shape drawn now
 
-typedef struct { int32_t wide, tall; } Heights;   // 16:9 and 16:10
-static const Heights k_docked = {1080, 1200}, k_handheld = {648, 720};
+static RenderSize g_size;              // the picture drawn now
+
+static RenderSize wanted(int native) { return render_size(native ? RENDER_SHAPE_16_10 : RENDER_SHAPE_16_9); }
+
+static int hook_width(Cpu *c, void *arg) {
+    (void)arg;
+    ret_x(c, (uint64_t)g_size.w);
+    return 1;
+}
 
 static int hook_height(Cpu *c, void *arg) {
-    const Heights *h = arg;
-    ret_x(c, (uint64_t)(g_native ? h->tall : h->wide));
+    (void)arg;
+    ret_x(c, (uint64_t)g_size.h);
     return 1;
 }
 
@@ -70,11 +78,10 @@ static int hook_setup_window(Cpu *c, void *arg) {
     return 0;
 }
 
-static void set_shape(Cpu *c, int native) {
+static void set_picture(Cpu *c, int native, RenderSize s) {
     const DktfOff *o = dktf_off();
-    int32_t docked = native ? k_docked.tall : k_docked.wide, handheld = native ? k_handheld.tall : k_handheld.wide;
-    ST32(g_context + 12, docked), ST32(g_context + 20, docked);
-    ST32(g_context + 28, handheld), ST32(g_context + 36, handheld);
+    for (int at = 8; at < 40; at += 8) ST32(g_context + at, s.w), ST32(g_context + at + 4, s.h);
+    g_size = s;
     plat_atomic_xchg(&g_native, native);
     rt_call(c, g_main + o->setup_window, 4, g_context, g_device, g_context + 8, g_window);
     static uint8_t rates[16];
@@ -85,7 +92,7 @@ static void set_shape(Cpu *c, int native) {
     rt_call(c, g_main + o->targets_init, 1, g_context);
     rt_call(c, g_main + o->targets_mode, 1, mode);
     rt_call(c, g_main + o->use_context, 1, g_context);
-    rt_log("aspect: the game draws %s", native ? "16:10 (1920x1200 docked, 1152x720 handheld)" : "16:9");
+    rt_log("aspect: the game draws %dx%d", s.w, s.h);
 }
 
 static int wants_native(void) { return !strcmp(cfg_value("MP4_ASPECT"), "native"); }
@@ -93,11 +100,12 @@ static int wants_native(void) { return !strcmp(cfg_value("MP4_ASPECT"), "native"
 static int hook_begin_frame(Cpu *c, void *arg) {
     (void)arg;
     static unsigned seen;
-    unsigned v = cfg_version();
+    unsigned v = render_size_version();
     if (!g_context || v == seen) return 0;
     seen = v;
     int native = wants_native();
-    if (native != g_native) set_shape(c, native);
+    RenderSize s = wanted(native);
+    if (native != g_native || s.w != g_size.w || s.h != g_size.h) set_picture(c, native, s);
     return 0;
 }
 
@@ -133,9 +141,12 @@ void dktf_aspect_init(uint64_t main_base) {
     g_main = main_base;
     g_trace = getenv("CB_ASPECT_TRACE") != NULL;
     g_native = wants_native();
-    rt_entry_hook_set(g_main + OFF_SCREEN_H, hook_height, (void *)&k_docked);
-    rt_entry_hook_set(g_main + OFF_HH_FULL_H, hook_height, (void *)&k_handheld);
-    rt_entry_hook_set(g_main + OFF_HH_CONTENT_H, hook_height, (void *)&k_handheld);
+    g_size = wanted(g_native);
+    const uint64_t heights[] = {OFF_SCREEN_H, OFF_HH_FULL_H, OFF_HH_CONTENT_H};
+    for (int i = 0; i < 3; i++) {   // each width's getter, two instructions long, is right before its height's
+        rt_entry_hook_set(g_main + heights[i] - 8, hook_width, NULL);
+        rt_entry_hook_set(g_main + heights[i], hook_height, NULL);
+    }
     rt_entry_hook_set(g_main + dktf_off()->setup_window, hook_setup_window, NULL);
     rt_entry_hook_set(g_main + dktf_off()->begin_frame, hook_begin_frame, NULL);
     rt_entry_hook_set(g_main + OFF_BUILD_PERSPECTIVE, hook_persp, NULL);

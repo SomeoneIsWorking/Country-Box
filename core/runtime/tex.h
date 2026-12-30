@@ -68,5 +68,6 @@ typedef struct TexVkFormat {
 // fixed per device: ASTC decodes to RGBA8 unless vk_astc_native (MP4_ASTC) takes the format as it is, D24S8 is
 // D32S8, DEPTH24 is D32. Whether the GPU reports the features is a separate question (tex_vk_format_supported).
 int tex_vk_format(int nvn_format, TexVkFormat *out);
+int tex_vk_format_rgba(int nvn_format, TexVkFormat *o);   // ASTC decoded to RGBA8 even where the device samples it; 0: not ASTC
 // 1 when vk_ctx()->phys reports every bit of f->need for f->vk in optimal tiling. Needs vk_init().
 int tex_vk_format_supported(const TexVkFormat *f);

@@ -100,7 +100,7 @@ next to it on the Deck. The script does not put anything from your game into the
 
 Settings are shared by the in-game overlay menu (F1) and the command line (`--settings-dump` /
 `--settings-set`), stored in a single `mp4.ini`. Per-machine defaults: the Deck gets borderless
-1280×800 with 720p render and FSR 1. Refresh rate is 60 Hz only; see [TESTING.md](TESTING.md) for why.
+1280×800, where the resolution (Auto) comes to 1280×720. Refresh rate is 60 Hz only; see [TESTING.md](TESTING.md) for why.
 
 ## Hardware
 

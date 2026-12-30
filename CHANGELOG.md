@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The resolution follows the window** — **Resolution** is **Auto** by default: the picture has the window's size and
+  changes with it, up to 4K. Fixed sizes from 1280x720 to 3840x2160 can be chosen, and a size chosen before stays.
+- **AMD FSR 1 has quality levels** — **Quality**, **Balanced** and **Performance** draw a smaller picture and scale it up.
+- **Xbox button pictures** — with an Xbox-style pad both games show that pad's buttons, each for the button its action is
+  bound to. With other pads the games' own pictures stay.
 - **Tropical Freeze's PC OPTIONS** — the arrows of the third and fourth row stand where those of the first two do.
 
 ## 1.0.12.2 — 2026-12-30 (SomeoneIsWorking's fork)

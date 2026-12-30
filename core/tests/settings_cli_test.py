@@ -62,9 +62,9 @@ def main():
                 'video.anisotropy', 'video.vsync', 'video.perf_overlay', 'sound.volume'):
         check(key in r, f'{key} is in the model')
     check(r['sound.volume']['value'] == '70', 'the file\'s value is the row\'s value (volume 70)')
-    pad = {o['value']: o for o in r['controls.pad_layout']['options']}
-    check(pad['auto']['unavailable'] is None and pad['xbox_prompts']['unavailable'],
-          'button layout: automatic available, Xbox pictures unavailable with a reason')
+    mode = {o['value']: o for o in r['video.display_mode']['options']}
+    check(mode['windowed']['unavailable'] is None and mode['exclusive']['unavailable'],
+          'display mode: windowed available, exclusive unavailable with a reason')
     check(r['video.display_mode']['default'] == 'windowed' and r['video.window_size']['default'] == '1920x1080',
           'PC defaults: windowed, 1920x1080')
 
@@ -79,7 +79,7 @@ def main():
     check(rows(dump)['video.display_mode']['value'] == 'borderless', 'the dump reads the set value back')
 
     before = open(ini).read()
-    for pairs, what in ((['controls.pad_layout=xbox_prompts'], 'an unavailable option'),
+    for pairs, what in ((['video.display_mode=exclusive'], 'an unavailable option'),
                         (['video.aspect=stretch', 'video.nothing=1'], 'an unknown key next to a valid one'),
                         (['video.sharpness=400'], 'a number out of range'),
                         (['video.vsync=sometimes'], 'a value not in the list')):

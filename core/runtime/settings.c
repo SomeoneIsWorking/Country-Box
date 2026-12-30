@@ -34,15 +34,13 @@ static const SettingOption o_window_size[] = {
     LIT("1600x900", "1600x900", "1600 × 900"), LIT("1920x1080", "1920x1080", "1920 × 1080"), LIT("2560x1440", "2560x1440", "2560 × 1440"),
     LIT("3200x1800", "3200x1800", "3200 × 1800"), LIT("3840x2160", "3840x2160", "3840 × 2160"),
 };
-// The console's own two resolutions: the game draws 1920x1080 docked and 1280x720 handheld (ov_system.c reports
-// the operation mode; Unity sizes its framebuffer from it). Measured on level 13 (2026-11-11): handheld gives a 1280x720
-// picture with the same framing, HUD layout and detail, FSR 1 upscales it. The Steam Deck takes 720p: its 1280x800
-// panel shows it 1:1 (docked would be scaled down).
-static const SettingOption o_render_res[] = {
-    OPT("1920x1080", "docked", UI_SET_RES_1080), OPT("1280x720", "handheld", UI_SET_RES_720),
+static const SettingOption o_render_res[] = {   // render_size.c
+    OPT("auto", "auto", UI_SET_RES_AUTO), LIT("1280x720", "1280x720", "1280 × 720"), LIT("1920x1080", "1920x1080", "1920 × 1080"),
+    LIT("2560x1440", "2560x1440", "2560 × 1440"), LIT("3840x2160", "3840x2160", "3840 × 2160"),
 };
 static const SettingOption o_upscaler[] = {
-    OPT("fsr", "fsr", UI_MENU_UPSCALER_FSR), OPT("bilinear", "bilinear", UI_MENU_UPSCALER_BILINEAR),
+    OPT("bilinear", "bilinear", UI_MENU_OFF), OPT("fsr", "fsr", UI_SET_FSR_NATIVE), OPT("fsr_quality", "fsr_quality", UI_SET_FSR_QUALITY),
+    OPT("fsr_balanced", "fsr_balanced", UI_SET_FSR_BALANCED), OPT("fsr_performance", "fsr_performance", UI_SET_FSR_PERFORMANCE),
 };
 static const SettingOption o_aspect[] = {   // Tropical Freeze draws 16:10 itself (dktf_aspect.c, read at start)
     OPT("fit", "fit", UI_MENU_ASPECT_FIT), OPT("stretch", "stretch", UI_MENU_ASPECT_STRETCH),
@@ -64,7 +62,7 @@ static const SettingOption o_perf[] = {
 };
 static const SettingOption o_pad_layout[] = {
     OPT("auto", "auto", UI_MENU_PAD_LAYOUT_AUTO), OPT("nintendo", "nintendo", UI_MENU_PAD_LAYOUT_NINTENDO),
-    OPT("xbox", "xbox", UI_MENU_PAD_LAYOUT_XBOX), OPT_NA("xbox_prompts", "xbox_prompts", UI_MENU_PAD_LAYOUT_XBOX_PROMPTS, UI_SET_NA_XBOX_PROMPTS),
+    OPT("xbox", "xbox", UI_MENU_PAD_LAYOUT_XBOX),
 };
 static const SettingOption o_on_off[] = {OPT("off", "0", UI_MENU_OFF), OPT("on", "1", UI_MENU_ON)};
 static const SettingOption o_menu_lang[] = {
@@ -79,7 +77,7 @@ enum { R = SETTINGS_GAME_DKCR, TF = SETTINGS_GAME_DKCTF, ALL = SETTINGS_GAME_ALL
 static SettingRow rows[] = {
     {"video.display_mode", "MP4_FULLSCREEN", "video", ALL, CHOICE(o_display_mode), "windowed", "borderless", "borderless", NA},
     {"video.window_size", "MP4_WINDOW_SIZE", "video", ALL, CHOICE(o_window_size), "1920x1080", "1280x800", "1280x800", NA},
-    {"video.render_resolution", "MP4_OPERATION_MODE", "video", ALL, CHOICE(o_render_res), "1920x1080", "1280x720", "1280x720", NA},
+    {"video.render_resolution", "MP4_RENDER_RESOLUTION", "video", ALL, CHOICE(o_render_res), "auto", NULL, NULL, NA},
     {"video.upscaler", "MP4_UPSCALER", "video", ALL, CHOICE(o_upscaler), "fsr", NULL, NULL, NA},
     {"video.sharpness", "MP4_SHARPNESS", "video", ALL, RANGE(0, 100, 5, "%"), "80", NULL, NULL, NA},
     {"video.aspect", "MP4_ASPECT", "video", R, CHOICE(o_aspect_r), "fit", NULL, NULL, NA},
@@ -99,7 +97,7 @@ static SettingRow rows[] = {
 static const UiTextId row_text[][2] = {
     {UI_SET_DISPLAY_MODE, UI_SET_DISPLAY_MODE_DESC}, {UI_MENU_WINDOW_SIZE, UI_SET_WINDOW_SIZE_DESC},
     {UI_SET_RENDER_RES, UI_SET_RENDER_RES_DESC},
-    {UI_MENU_UPSCALER, UI_SET_UPSCALER_DESC}, {UI_MENU_SHARPNESS, UI_SET_SHARPNESS_DESC},
+    {UI_SET_FSR, UI_SET_UPSCALER_DESC}, {UI_MENU_SHARPNESS, UI_SET_SHARPNESS_DESC},
     {UI_MENU_ASPECT, UI_MENU_ASPECT_DESC}, {UI_MENU_ASPECT, UI_MENU_ASPECT_DESC},
     {UI_MENU_ANISOTROPY, UI_MENU_ANISOTROPY_DESC},
     {UI_SET_VSYNC, UI_SET_VSYNC_DESC},

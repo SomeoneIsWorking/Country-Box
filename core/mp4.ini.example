@@ -25,13 +25,16 @@
 # gpu_index = 0
 # Anisotropic filtering for mipmapped world textures. game keeps the original filters. 2, 4, 8 and 16.
 # anisotropy = game
+# The size of the picture: auto (the window's) or a size such as 1280x720, 1920x1080, 2560x1440 and 3840x2160.
+# render_resolution = auto
+# AMD FSR 1: bilinear (off), fsr (only sharpens), or a smaller picture scaled up: fsr_quality (1.5x), fsr_balanced (1.7x)
+# and fsr_performance (2x).
+# upscaler = fsr
 
 [language]
 # The game's language, a Switch language code: ja, en-US, en-GB, fr, fr-CA, de, it, es, es-419, zh-Hans, zh-Hant, ko
 # (nl, pt, pt-BR and ru fall back inside the game). The Windows user locale decides when unset.
 # lang = en-US
-# docked (the console in its dock, 1080p) or handheld (720p).
-# operation_mode = docked
 
 [audio]
 # Volume, 0 to 100.

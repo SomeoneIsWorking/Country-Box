@@ -173,7 +173,7 @@ int vk_fsr_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, 
     // 1280x800, 1.11x in one axis) turns edges into steps, which looked blocky next to the bilinear blit (seen on
     // the Deck, 2026-11-15).
     int up = dw * 4 >= (uint32_t)cw * 5 || dh * 4 >= (uint32_t)ch * 5, same = dw == (uint32_t)cw && dh == (uint32_t)ch;
-    if (strcmp(cfg_value("MP4_UPSCALER"), "fsr") || !(up || (same && sharp > 0)) || !fmt) return 0;
+    if (!strcmp(cfg_value("MP4_UPSCALER"), "bilinear") || !(up || (same && sharp > 0)) || !fmt) return 0;
     VkCtx *c = vk_ctx();
     if (!F.tried) init(c);
     if (!F.ok || !ensure_images(c, dw, dh)) return 0;

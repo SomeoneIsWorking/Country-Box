@@ -5,8 +5,8 @@
 ## Steam Deck
 
 - OLED: measured. LCD: detected and configured, not measured.
-- Default: borderless 1280×800 with 720p internal render. In handheld mode the game itself draws
-  1280×720 with identical framing and HUD (measured, level 13, 2026-11-11).
+- Default: borderless 1280×800, where the resolution (Auto) comes to 1280×720: the size the game itself draws
+  in handheld mode, with identical framing and HUD (measured, level 13, 2026-11-11).
 - AMD FSR 1 upscaling with sharpness control.
 - The port is CPU-bound on the Deck, not GPU-bound: CPU 16–21 ms per frame, GPU 3–6 ms at ≈6 W
   (2026-11-11).

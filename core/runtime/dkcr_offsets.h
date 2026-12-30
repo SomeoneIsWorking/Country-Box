@@ -56,6 +56,11 @@ typedef struct {
     uint64_t fn_nav_current;   // UINavPanel.get_CurrentSelected()
     uint64_t off_opt_act_controls;   // OptionsUIController.ActivateControlsPanel()
     uint64_t off_opt_act_pairing;   // OptionsUIController.ActivatePairingPanel() (the Controls plank)
+    uint64_t off_screen_size;   // Unity's screen manager: the size to draw at (this, int *w, int *h); 0: not looked up
+    uint64_t off_set_resolution;   // the screen's (this, int w, int h, ...): sets the size to draw at
+    uint64_t off_describe_surface;   // the screen manager's (this, format, int w, int h, ...): describes a surface
+    uint64_t ret_window_surface;   // its return address for the window's images
+    uint64_t ret_window_image[3];   // return addresses of nvnTextureBuilderSetSize2D for the window's images
     uint64_t fn_array_new;   // Array.CreateInstance(Type, int)
     uint64_t fn_array_copy;   // Array.Copy(Array, Array, int)
     uint64_t gc_barrier_on;
@@ -202,6 +207,11 @@ static const DkcrOff dkcr_off_110 = {
     .gc_cards = 0x6b4dd50ull,
     .off_nav_deactivate_panel = 0x225caf0ull,
     .off_nav_deactivate = 0x225b380ull,
+    .off_screen_size = 0x1184fa4ull,
+    .off_set_resolution = 0x11c88acull,
+    .off_describe_surface = 0xf6d644ull,
+    .ret_window_surface = 0x119d674ull,
+    .ret_window_image = {0x11c2b8cull, 0x11c2c24ull, 0x11c2dc4ull},
     .off_panels_deactivate = 0x22623a0ull,
     .off_load_scene_tie_wipe = 0x2385240ull,
     .off_map_launch_level = 0x2b81f10ull,

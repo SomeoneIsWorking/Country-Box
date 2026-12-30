@@ -42,10 +42,11 @@ void options_tour_end(void) {
 
 // After the pages, each picture option is changed while the game runs, with a picture of what it then draws.
 static const struct { const char *name, *key, *value; } k_changes[] = {
-    {"live-1-720", "MP4_OPERATION_MODE", "handheld"}, {"live-2-1080", "MP4_OPERATION_MODE", "docked"},
-    {"live-3-native", "MP4_ASPECT", "native"},        {"live-4-native-720", "MP4_OPERATION_MODE", "handheld"},
-    {"live-5-fit-720", "MP4_ASPECT", "fit"},          {"live-6-aniso", "MP4_ANISOTROPY", "16"},
-    {"live-7-1080", "MP4_OPERATION_MODE", "docked"},
+    {"live-1-720", "MP4_RENDER_RESOLUTION", "1280x720"}, {"live-2-1440", "MP4_RENDER_RESOLUTION", "2560x1440"},
+    {"live-3-2160", "MP4_RENDER_RESOLUTION", "3840x2160"}, {"live-4-auto", "MP4_RENDER_RESOLUTION", "auto"},
+    {"live-5-native", "MP4_ASPECT", "native"},           {"live-6-fit", "MP4_ASPECT", "fit"},
+    {"live-7-performance", "MP4_UPSCALER", "fsr_performance"}, {"live-8-fsr", "MP4_UPSCALER", "fsr"},
+    {"live-9-window", "MP4_WINDOW_SIZE", "1366x768"},    {"live-a-aniso", "MP4_ANISOTROPY", "16"},
 };
 #define CHANGES (int)(sizeof k_changes / sizeof k_changes[0])
 #define SETTLE 60   // presents a change gets to show itself

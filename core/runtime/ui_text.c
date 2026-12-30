@@ -64,10 +64,6 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_ANISOTROPY] = "Anisotropic filtering",
     [UI_MENU_ANISOTROPY_DESC] = "Sharpens mipmapped world textures at shallow angles. Default uses the original texture filters.",
     [UI_MENU_ANISOTROPY_GAME] = "Default",
-    [UI_MENU_UPSCALER] = "Upscaling",
-    [UI_MENU_UPSCALER_DESC] = "How the picture is scaled when the window is larger than the game resolution. FSR keeps "
-                              "edges and detail sharper than bilinear.",
-    [UI_MENU_UPSCALER_FSR] = "AMD FSR 1", [UI_MENU_UPSCALER_BILINEAR] = "Bilinear",
     [UI_MENU_ASPECT] = "Aspect ratio",
     [UI_MENU_ASPECT_DESC] = "When the window's shape differs from the game resolution's (a 16:9 picture on a 21:9 "
                             "screen): keep the picture's shape with black bars, or stretch it over the window.",
@@ -100,15 +96,10 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_LAYOUT] = "Button layout",
     [UI_MENU_PAD_LAYOUT_DESC] = "Which button is A. Nintendo: the right one, as on a Switch. Xbox: the bottom one, as "
                                 "labelled on an Xbox controller (cross on a PlayStation controller). Auto picks "
-                                "Nintendo for controllers with Nintendo labels and Xbox for the others. Xbox prompts: "
-                                "A is the right one as with Nintendo, and the game shows the Xbox labels (B for A, A "
-                                "for B, Y for X, X for Y); the prompts change after a restart. The letters are part of the "
-                                 "game's files, so a button remapped in Controls keeps the old letter on screen.",
+                                "Nintendo for controllers with Nintendo labels and Xbox for the others.",
     [UI_MENU_PAD_LAYOUT_AUTO] = "Auto", [UI_MENU_PAD_LAYOUT_NINTENDO] = "Nintendo",
-    [UI_MENU_PAD_LAYOUT_XBOX] = "Xbox", [UI_MENU_PAD_LAYOUT_XBOX_PROMPTS] = "Xbox prompts (A right)",
+    [UI_MENU_PAD_LAYOUT_XBOX] = "Xbox",
     [UI_MENU_PAD_LAYOUT_IN_USE] = "in use: %s",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_MISSING] = "prompt files missing: run the setup again",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_RESTART] = "prompts change after restart",
     [UI_MENU_STICK_DEADZONE] = "Stick deadzone",
     [UI_MENU_STICK_DEADZONE_DESC] = "How far a gamepad stick moves before the game sees it. Raise it if the character or the camera moves on its own.",
     [UI_MENU_MOUSE_SENS] = "Mouse camera sensitivity",
@@ -191,12 +182,12 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_SET_MODE_EXCLUSIVE] = "Exclusive fullscreen",
     [UI_SET_WINDOW_SIZE_DESC] = "Size of the game window in windowed mode.",
     [UI_SET_RENDER_RES] = "Resolution",
-    [UI_SET_RENDER_RES_DESC] = "The resolution the game draws at. A lower one "
-                               "is lighter on the GPU; FSR 1 scales it up to the window.",
-    [UI_SET_RES_1080] = "1920x1080", [UI_SET_RES_720] = "1280x720",
-    [UI_SET_UPSCALER_DESC] = "How the game's picture is scaled to the window. AMD FSR 1 keeps edges and detail sharper "
-                             "than bilinear when the window is larger than the picture, and with sharpening on it "
-                             "sharpens a picture of the window's own size too. A smaller window always uses bilinear.",
+    [UI_SET_RENDER_RES_DESC] = "The size of the picture. Auto takes the window's, and changes with it.",
+    [UI_SET_RES_AUTO] = "Auto",
+    [UI_SET_FSR] = "AMD FSR 1", [UI_SET_FSR_NATIVE] = "Native", [UI_SET_FSR_QUALITY] = "Quality",
+    [UI_SET_FSR_BALANCED] = "Balanced", [UI_SET_FSR_PERFORMANCE] = "Performance",
+    [UI_SET_UPSCALER_DESC] = "AMD FSR 1 draws the game smaller than the chosen resolution and scales it up: the further "
+                             "down the list, the lighter on the GPU. Native only sharpens.",
     [UI_SET_SHARPNESS_DESC] = "AMD FSR 1 sharpening (RCAS); 0 turns it off. Needs the FSR 1 scaling.",
     [UI_SET_VSYNC] = "VSync",
     [UI_SET_VSYNC_DESC] = "How finished frames reach the screen. Fast: no tearing, the newest frame "
@@ -205,7 +196,6 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_SET_NA_EXCLUSIVE] = "Wayland and gamescope give a game no exclusive mode; borderless fullscreen is as fast there.",
     [UI_SET_NA_NATIVE_ASPECT] = "Not available yet in this game: the game draws 16:9 only (a patch of its camera and "
                                 "picture size is needed).",
-    [UI_SET_NA_XBOX_PROMPTS] = "Not available in this game: it has no Xbox button pictures.",
 };
 
 static const char *const text_ru[UI_TEXT_COUNT] = {
@@ -249,10 +239,6 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_ANISOTROPY] = "Анизотропная фильтрация",
     [UI_MENU_ANISOTROPY_DESC] = "Повышает чёткость текстур мира под острым углом. Режим «По умолчанию» сохраняет исходную фильтрацию.",
     [UI_MENU_ANISOTROPY_GAME] = "По умолчанию",
-    [UI_MENU_UPSCALER] = "Масштабирование",
-    [UI_MENU_UPSCALER_DESC] = "Как картинка растягивается, когда окно больше разрешения игры. FSR сохраняет края и "
-                              "детали чётче билинейного.",
-    [UI_MENU_UPSCALER_FSR] = "AMD FSR 1", [UI_MENU_UPSCALER_BILINEAR] = "Билинейное",
     [UI_MENU_ASPECT] = "Соотношение сторон",
     [UI_MENU_ASPECT_DESC] = "Когда форма окна отличается от разрешения игры (картинка 16:9 на экране 21:9): сохранить "
                             "форму картинки с чёрными полосами или растянуть её на всё окно.",
@@ -284,16 +270,10 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_LAYOUT] = "Раскладка кнопок",
     [UI_MENU_PAD_LAYOUT_DESC] = "Какая кнопка работает как A. Nintendo: правая, как на Switch. Xbox: нижняя, как "
                                 "подписано на контроллере Xbox (крест на контроллере PlayStation). Автоматически: "
-                                "Nintendo для контроллеров с подписями Nintendo, Xbox для остальных. Подсказки Xbox: "
-                                "A справа, как в Nintendo, а игра показывает надписи Xbox (B вместо A, A вместо B, Y "
-                                "вместо X, X вместо Y); подсказки меняются после перезапуска. Буквы записаны в файлах "
-                                 "игры, поэтому у кнопки, переназначенной на вкладке управления, на экране остаётся "
-                                 "прежняя буква.",
+                                "Nintendo для контроллеров с подписями Nintendo, Xbox для остальных.",
     [UI_MENU_PAD_LAYOUT_AUTO] = "Авто", [UI_MENU_PAD_LAYOUT_NINTENDO] = "Nintendo",
-    [UI_MENU_PAD_LAYOUT_XBOX] = "Xbox", [UI_MENU_PAD_LAYOUT_XBOX_PROMPTS] = "Подсказки Xbox (A справа)",
+    [UI_MENU_PAD_LAYOUT_XBOX] = "Xbox",
     [UI_MENU_PAD_LAYOUT_IN_USE] = "сейчас: %s",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_MISSING] = "нет файлов подсказок: запустите установку снова",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_RESTART] = "подсказки сменятся после перезапуска",
     [UI_MENU_STICK_DEADZONE] = "Мёртвая зона стиков",
     [UI_MENU_STICK_DEADZONE_DESC] = "Насколько нужно отклонить стик геймпада, чтобы игра это заметила. Увеличьте, если персонаж или камера двигаются сами.",
     [UI_MENU_MOUSE_SENS] = "Чувствительность мыши",
@@ -380,12 +360,12 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_SET_MODE_EXCLUSIVE] = "Эксклюзивный полноэкранный",
     [UI_SET_WINDOW_SIZE_DESC] = "Размер окна игры в оконном режиме.",
     [UI_SET_RENDER_RES] = "Разрешение",
-    [UI_SET_RENDER_RES_DESC] = "Разрешение, в котором рисует игра, как на консоли: в доке или в портативном режиме. "
-                               "Меньшее легче для GPU; FSR 1 масштабирует его до окна.",
-    [UI_SET_RES_1080] = "1920x1080", [UI_SET_RES_720] = "1280x720",
-    [UI_SET_UPSCALER_DESC] = "Как изображение игры масштабируется до окна. AMD FSR 1 сохраняет края и детали чётче "
-                             "билинейного, когда окно больше изображения, а с резкостью повышает резкость и при "
-                             "равном размере. Меньшее окно всегда билинейное.",
+    [UI_SET_RENDER_RES_DESC] = "Размер изображения. «Авто» берёт размер окна и меняется вместе с ним.",
+    [UI_SET_RES_AUTO] = "Авто",
+    [UI_SET_FSR] = "AMD FSR 1", [UI_SET_FSR_NATIVE] = "Нативное", [UI_SET_FSR_QUALITY] = "Качество",
+    [UI_SET_FSR_BALANCED] = "Баланс", [UI_SET_FSR_PERFORMANCE] = "Скорость",
+    [UI_SET_UPSCALER_DESC] = "AMD FSR 1 рисует игру меньше выбранного разрешения и увеличивает её: чем ниже в списке, тем "
+                             "легче для GPU. «Нативное» только повышает резкость.",
     [UI_SET_SHARPNESS_DESC] = "Резкость AMD FSR 1 (RCAS); 0 выключает. Нужно масштабирование FSR 1.",
     [UI_SET_VSYNC] = "Вертикальная синхронизация",
     [UI_SET_VSYNC_DESC] = "Как готовые кадры попадают на экран. Быстрая: без разрывов, показывается "
@@ -394,7 +374,6 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_SET_NA_EXCLUSIVE] = "Wayland и gamescope не дают игре эксклюзивного режима; без рамки там так же быстро.",
     [UI_SET_NA_NATIVE_ASPECT] = "Пока недоступно в этой игре: игра рисует только 16:9 (нужен патч её камеры и размера "
                                 "картинки).",
-    [UI_SET_NA_XBOX_PROMPTS] = "Недоступно в этой игре: в ней нет картинок кнопок Xbox.",
 };
 
 #define SWKBD_ONLY(name, ...) static const char *const name[UI_TEXT_COUNT] = {SWKBD(__VA_ARGS__)}

@@ -26,6 +26,7 @@
 #include <sys/uio.h>
 #include <unistd.h>
 
+#include "button_pictures.h"
 #include "cfg.h"
 #include "platform/platform.h"
 #include "gfx.h"
@@ -69,6 +70,9 @@ typedef struct Tex {
     uint8_t zeroed;               // the image was zeroed at its registration (zero_image): a first partial upload
                                   // copies only the written blocks
     struct Tex *rel_prev, *rel_next;   // while released: the list of released entries, oldest first
+    uint8_t may_have_buttons;     // Country-Box: button_pictures_shape; decoded on the CPU, never BC3
+    const ButtonTexture *buttons; // ... and what the last upload found in it, drawn as of buttons_gen
+    uint32_t buttons_gen;
     uint8_t astc_pending;         // in astc_pend: levels below pub.min_lod still to decode (MP4_ASTC_BUDGET)
 } Tex;
 
@@ -322,6 +326,10 @@ static Tex *create_tex(const tex_t *t, const TexKey *k, int defer_init) {
         census_note(d->format, 0);
         return NULL;
     }
+    int bbw = 1, bbh = 1, bbpb = nvn_fmt_bpb(d->format, &bbw, &bbh);
+    int may_have_buttons = d->target == NVN_TEXTURE_TARGET_2D && tex_mirrored(t) &&
+                           button_pictures_shape(d->width, d->height, umax(d->levels, 1), bbpb, bbw);
+    if (may_have_buttons) tex_vk_format_rgba(d->format, &f);
     if (!tex_vk_format_supported(&f)) {
         log_limited(&n_unsupported, "texture format %#x: VkFormat %d lacks features %#x", d->format, (int)f.vk, (unsigned)f.need);
         census_note(d->format, 0);
@@ -399,6 +407,7 @@ static Tex *create_tex(const tex_t *t, const TexKey *k, int defer_init) {
     e->key = *k;
     e->t = *t;
     e->f = f;
+    e->may_have_buttons = (uint8_t)may_have_buttons;
     e->pub.addr = k->addr;
     VkImage img = VK_NULL_HANDLE;
     if (nvn_gpu_only(k->addr)) {   // storage in a physical or virtual pool: alias the pool memory (section 3.2)
@@ -690,7 +699,8 @@ static int upload_levels(Tex *e, UpStat *st, uint32_t lv0, uint32_t lv1) {
     if (lv0 >= lv1) return 0;
     int whole = lv0 == 0 && lv1 == levels;
     int astc = e->f.astc_bw != 0, rgb = e->f.expand_rgb;
-    int agpu = astc && vk_astc_gpu(), acheck = agpu && vk_astc_mode() == VK_ASTC_CHECK;   // raw blocks to the GPU
+    int agpu = astc && !e->may_have_buttons && vk_astc_gpu();   // raw blocks to the GPU
+    int acheck = agpu && vk_astc_mode() == VK_ASTC_CHECK;
     uint32_t n = (lv1 - lv0) * layers, k = 0;
     VkBufferImageCopy *rg = calloc(n, sizeof *rg);
     VkAstcRegion *ar = agpu ? calloc(n, sizeof *ar) : NULL;
@@ -741,6 +751,11 @@ static int upload_levels(Tex *e, UpStat *st, uint32_t lv0, uint32_t lv1) {
                 rg[k].bufferRowLength = w, rg[k].bufferImageHeight = h;
             } else {
                 rg[k].bufferRowLength = rb / (uint32_t)bpb * (uint32_t)bw, rg[k].bufferImageHeight = rows * (uint32_t)bh;
+            }
+            if (e->may_have_buttons && (astc || bpb == 4)) {
+                e->buttons = button_pictures_find(w, h, tmp ? tmp : dst, raw);
+                e->buttons_gen = button_pictures_gen();
+                if (e->buttons) button_pictures_draw(e->buttons, dst);
             }
             cv_ns += kern_now_ns() - d1;
             free(tmp);
@@ -1124,6 +1139,8 @@ static int storage_rewritten(const Tex *e, uint32_t since, uint32_t *now) {
     return vk_mem_changed(lo, hi - lo, since, now);
 }
 
+static int buttons_changed(const Tex *e) { return e->buttons && e->buttons_gen != button_pictures_gen(); }
+
 // A mirrored texture is uploaded on first use and again when its storage pages carry a newer write generation.
 static void make_fresh(Tex *e) {
     if (!e->pub.mirrored || e->pub.gpu_owned) return;
@@ -1139,7 +1156,7 @@ static void make_fresh(Tex *e) {
     e->wgen = now;
     e->last_ch = ch;
     e->up_part = ch == 1, e->up_since = prev;   // the blocks written since the last check (upload_part)
-    if (ch) upload(e);   // 1 written, -1 not tracked: both upload again
+    if (ch || buttons_changed(e)) upload(e);   // 1 written, -1 not tracked: both upload again
 }
 
 // make_fresh for draw bindings: the page check answers from this submission's write-watch snapshot (vk_memory.c
@@ -1156,7 +1173,7 @@ static void make_fresh_snap(Tex *e) {
     if (!e->uploaded) { upload(e); return; }
     e->last_ch = ch;
     e->up_part = ch == 1;
-    if (ch) upload(e);
+    if (ch || buttons_changed(e)) upload(e);
 }
 
 // ---------------------------------------------------------------- aliases (MP4_TEX_ALIAS)
@@ -1575,6 +1592,7 @@ uint32_t vk_texture_epoch(void) { return __atomic_load_n(&submit_epoch, __ATOMIC
 void vk_texture_new_submit(void) {
     lock();
     if (!++submit_epoch) submit_epoch = 1;
+    button_pictures_follow();
     sweep_pressure();
     astc_pend_step();
     static uint64_t log_at;

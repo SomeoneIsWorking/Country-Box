@@ -46,5 +46,9 @@ game's Options screen, which opens pages cloned from the game's own.
 - [x] Returns HD: every option reachable, on by default
 - [x] Tropical Freeze: every option reachable, on by default
 - [x] Every option at once: plan 0006
-- [ ] Button pictures: the games' own Switch pictures are shown; the `port-assets` ones are not used yet
+- [x] Button pictures: `core/runtime/button_pictures.c` knows both games' button textures and draws the `port-assets` Xbox
+  set into them for an Xbox-style pad, each place with the button its action is bound to (seen in both games, hidden run,
+  2026-12-30). `port-assets` has no PlayStation or keyboard set, so other pads keep the games' own; so do the few pictures
+  with no Xbox counterpart (SL, SR, the wiggled stick, the "/" and "+" between two buttons).
+- [ ] The pages and the button pictures seen by the user with a real controller
 - [x] Released as 1.0.12.2 on 2026-12-30, installed on the PC and the Ally

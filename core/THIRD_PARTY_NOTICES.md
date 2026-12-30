@@ -72,6 +72,12 @@ These rows are copied from fe3h-pc-recomp's `THIRD_PARTY_NOTICES.md` at `47ef991
 |---|---|---|---|
 | switch-package-reader | https://github.com/SomeoneIsWorking/switch-package-reader | MIT | submodule `runtime/third_party/switch-package-reader`, in the launcher and the games: reads an NSP or XCI in place |
 
+## Button pictures
+
+| Component | Source | License | How it is used |
+|---|---|---|---|
+| port-assets, `gamepad-xbox360` | https://github.com/SomeoneIsWorking/port-assets | MIT, Copyright (c) 2026 Barış Hamil | drawn into `runtime/button_pictures_art.h` by `tools/draw_button_pictures.py`; shown in the games' prompts with an Xbox pad |
+
 ## Compiler runtime in a source build
 
 Copied from totk-pc-recomp at the same commit. A build with MSYS2 UCRT64 links these into the game executable.

@@ -105,6 +105,22 @@ static const struct { uint8_t bw, bh; VkFormat unorm, srgb; } astc[14] = {
     {12, 12, VK_FORMAT_ASTC_12x12_UNORM_BLOCK, VK_FORMAT_ASTC_12x12_SRGB_BLOCK},
 };
 
+// ASTC as RGBA8, whatever the device samples.
+int tex_vk_format_rgba(int nvn_format, TexVkFormat *o) {
+    if (nvn_format < 0x79 || nvn_format > 0x94) return 0;
+    unsigned i = ((unsigned)nvn_format - 0x79) % 14;
+    int srgb = nvn_format >= 0x87;
+    o->need = S | TX;
+    o->ideal = srgb ? astc[i].srgb : astc[i].unorm;
+    o->vk = srgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
+    o->astc_bw = astc[i].bw;
+    o->astc_bh = astc[i].bh;
+    o->astc_srgb = (uint8_t)srgb;
+    o->astc_bc = 0;
+    o->note = "decoded to RGBA8 (vk_astc.c compute decoder, or tex_astc.c with MP4_ASTC=cpu)";
+    return 1;
+}
+
 int tex_vk_format(int nvn_format, TexVkFormat *o) {
     memset(o, 0, sizeof *o);
     o->vk = o->ideal = VK_FORMAT_UNDEFINED;
@@ -123,11 +139,7 @@ int tex_vk_format(int nvn_format, TexVkFormat *o) {
             o->note = "native ASTC";
             return 1;
         }
-        o->vk = srgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
-        o->astc_bw = astc[i].bw;
-        o->astc_bh = astc[i].bh;
-        o->astc_srgb = (uint8_t)srgb;
-        o->note = "no native ASTC: decoded to RGBA8 (vk_astc.c compute decoder, or tex_astc.c with MP4_ASTC=cpu)";
+        tex_vk_format_rgba(nvn_format, o);
         if (vk_astc_bc()) {
             o->vk = srgb ? VK_FORMAT_BC3_SRGB_BLOCK : VK_FORMAT_BC3_UNORM_BLOCK;
             o->astc_bc = 1;
