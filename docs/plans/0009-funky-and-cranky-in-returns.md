@@ -44,6 +44,17 @@ Tropical Freeze, in Returns HD too.
 - Funky's model comes from the player's own Tropical Freeze copy, read at start. Without that copy he is not offered.
 - Nothing of either game is shipped.
 
+## Progress
+
+- [x] His model from the map in a level (a prototype outside the repository, `l02_beach` on 1.1.0, 2026-12-31): `mrModelObject.CustomAwake` sees
+  every model of a scene; the node `f` is cloned with `Object.Instantiate`, kept with `DontDestroyOnLoad` and hung below the Kong's `f`. On the
+  map his 27 renderers are off and have to be switched on. Textures, fur and lighting are right.
+- [ ] His rocking chair hidden (it is part of the same model)
+- [ ] His joints follow Dixie's, her meshes hidden
+- [ ] The pogo module on the player
+- [ ] Choosing him: the character menus, his icons and name
+- [ ] 1.0.0
+
 ## To find out
 
 - What the pogo module needs from the player's data.
