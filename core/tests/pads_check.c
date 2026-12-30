@@ -94,6 +94,16 @@ int main(void) {
 
     disconnect_pad(&b), frames(31000);
     b = connect_pad();
+    pad_players_wait_for_second(1);
+    press(&b, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+    check(&a, NULL, "the game waits for player 2: L alone takes nothing from player 1");
+    hold(&b, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 1), frames(100), press(&b, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+    hold(&b, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 0), frames(100);
+    check(&a, &b, "L and R together join as player 2");
+    pad_players_wait_for_second(0);
+
+    disconnect_pad(&b), frames(31000);
+    b = connect_pad();
     press(&b, A);
     check(&b, NULL, "long after player 2 went, a controller is player 1's again");
     press(&a, A);

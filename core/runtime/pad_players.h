@@ -22,6 +22,8 @@ typedef struct {
 void pad_players_update(uint64_t now_ms);
 SDL_Gamepad *pad_player(int player);   // 0 or 1; NULL without one; valid until the next update
 int keyboard_player(void);
+// While the game asks player 2 for L + R, the gamepad that presses both joins. Any thread, no lock needed.
+void pad_players_wait_for_second(int waiting);
 
 // The keyboard and the gamepads connected, in the order they came.
 int player_devices(PlayerDevice out[PLAYER_DEVICES_MAX]);

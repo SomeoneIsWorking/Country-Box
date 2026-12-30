@@ -1,4 +1,5 @@
-// Country-Box: co-op of Returns HD 1.0.0, repaired as the game's 1.1.0 update does it.
+// Country-Box: co-op of Returns HD. The game's controller screen, which waits for player 2's L + R, is passed on to pad_players;
+// 1.0.0 is repaired as the game's 1.1.0 update does it.
 //
 // Two players who land on one enemy together should both bounce. 1.0.0 drops the second touch because the first one has
 // already killed the enemy, so that player falls through it. 1.1.0 adds one branch to Creature.ISOH_NotifyTouch: a dead
@@ -8,6 +9,7 @@
 
 #include "dkcr_offsets.h"
 #include "host.h"
+#include "pad_players.h"
 
 #define TOUCHED_MAX 64
 #define BOUNCE_LEFT 0.25f   // of the 0.5 s a dead enemy keeps its collision
@@ -76,10 +78,18 @@ static int hook_notify_touch(Cpu *c, void *arg) {
     return 0;
 }
 
+static int hook_nx_input(Cpu *c, void *arg) {
+    (void)arg;
+    uint64_t mode = arg_x(c, 0) + dkcr_off()->nx_input_mode;
+    pad_players_wait_for_second(LD32(mode) != 0 && LD32(mode + 4) == 2);
+    return 0;
+}
+
 void dkcr_coop_init(uint64_t main_base) {
     const DkcrOff *o = dkcr_off();
-    if (!o->creature_notify_touch) return;   // the game's update repaired it
     g_main = main_base;
+    rt_entry_hook_set(g_main + o->nx_input_update, hook_nx_input, NULL);
+    if (!o->creature_notify_touch) return;   // the game's update repaired it
     rt_entry_hook_set(g_main + o->creature_init_common, hook_init_common, NULL);
     rt_entry_hook_set(g_main + o->creature_cr_resolve_contact, hook_cr_resolve, NULL);
     rt_entry_hook_set(g_main + o->creature_process_contact, hook_process_contact, NULL);

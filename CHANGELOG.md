@@ -4,6 +4,7 @@
 
 - **Full speed on displays below 60 Hz** — with **VSync** on **On**, both games ran slow on a 50 Hz display. Now they keep their speed
   and the display leaves some pictures out.
+- **Joining on Returns HD's controller screen** — **L + R** on the second controller joins there, as the screen says. Only Start did.
 
 ## 1.0.12.6 — 2026-12-31 (SomeoneIsWorking's fork)
 

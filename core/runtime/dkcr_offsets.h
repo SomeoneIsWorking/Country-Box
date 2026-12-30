@@ -92,6 +92,8 @@ typedef struct {
     uint32_t creature_alive;   // Creature.mAlive (byte)
     uint32_t creature_remove_timer;   // Creature.mPostDeathCollisionRemoveTimer (float)
     uint32_t object_player;   // the script object's player interface, null for anything else
+    uint64_t nx_input_update;   // FE.NXInput.Update()
+    uint32_t nx_input_mode;   // FE.NXInput.mode: not 0 while it waits for controllers, then playersCount
     uint64_t fn_array_new;   // Array.CreateInstance(Type, int)
     uint64_t fn_array_copy;   // Array.Copy(Array, Array, int)
     uint64_t gc_barrier_on;
@@ -194,6 +196,8 @@ static const DkcrOff dkcr_off_100 = {
     .creature_alive = 0x11d,
     .creature_remove_timer = 0x230,
     .object_player = 0x1e0,
+    .nx_input_update = 0x1d648c0ull,
+    .nx_input_mode = 0x60,
     .fn_array_new = 0x3d33560ull,
     .fn_array_copy = 0x3d335f0ull,
     .gc_barrier_on = 0x570e4f0ull,
@@ -285,6 +289,8 @@ static const DkcrOff dkcr_off_110 = {
     .fn_nav_current = 0x2256e50ull,
     .off_opt_act_controls = 0x2e1cf80ull,
     .off_opt_act_pairing = 0x2e1d1c0ull,
+    .nx_input_update = 0x21cba20ull,
+    .nx_input_mode = 0x68,
     .fn_array_new = 0x4bb1d00ull,
     .fn_array_copy = 0x4bb1d90ull,
     .gc_barrier_on = 0x6d19d60ull,
