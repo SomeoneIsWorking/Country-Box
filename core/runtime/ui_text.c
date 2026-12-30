@@ -187,7 +187,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_SET_FSR] = "AMD FSR 1", [UI_SET_FSR_NATIVE] = "Native", [UI_SET_FSR_QUALITY] = "Quality",
     [UI_SET_FSR_BALANCED] = "Balanced", [UI_SET_FSR_PERFORMANCE] = "Performance",
     [UI_SET_UPSCALER_DESC] = "AMD FSR 1 draws the game smaller than the chosen resolution and scales it up: the further "
-                             "down the list, the lighter on the GPU. Native only sharpens.",
+                             "down the list, the lighter on the GPU. Native only sharpens. Auto is Native, but an integrated GPU "
+                             "draws at most 1080 lines.",
     [UI_SET_SHARPNESS_DESC] = "AMD FSR 1 sharpening (RCAS); 0 turns it off. Needs the FSR 1 scaling.",
     [UI_SET_VSYNC] = "VSync",
     [UI_SET_VSYNC_DESC] = "How finished frames reach the screen. Fast: no tearing, the newest frame "
@@ -368,7 +369,8 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_SET_FSR] = "AMD FSR 1", [UI_SET_FSR_NATIVE] = "Нативное", [UI_SET_FSR_QUALITY] = "Качество",
     [UI_SET_FSR_BALANCED] = "Баланс", [UI_SET_FSR_PERFORMANCE] = "Скорость",
     [UI_SET_UPSCALER_DESC] = "AMD FSR 1 рисует игру меньше выбранного разрешения и увеличивает её: чем ниже в списке, тем "
-                             "легче для GPU. «Нативное» только повышает резкость.",
+                             "легче для GPU. «Нативное» только повышает резкость. «Авто» — как «Нативное», но встроенный GPU "
+                             "рисует не больше 1080 строк.",
     [UI_SET_SHARPNESS_DESC] = "Резкость AMD FSR 1 (RCAS); 0 выключает. Нужно масштабирование FSR 1.",
     [UI_SET_VSYNC] = "Вертикальная синхронизация",
     [UI_SET_VSYNC_DESC] = "Как готовые кадры попадают на экран. Быстрая: без разрывов, показывается "

@@ -100,7 +100,7 @@ static const CfgMeta metas[] = {
     {"PERF_OVERLAY", "off", "off|fps|full", LIVE},
     {"OUTPUT_RES", "1920x1080", NULL, RESTART}, {"RENDER_SCALE", "game", "game|50|67|75|100|125|150|200", RESTART},
     {"RENDER_RESOLUTION", "auto", NULL, LIVE},
-    {"UPSCALER", "fsr", "bilinear|fsr|fsr_quality|fsr_balanced|fsr_performance", LIVE}, {"SHARPNESS", "80", "0..100", LIVE},
+    {"UPSCALER", "auto", "auto|bilinear|fsr|fsr_quality|fsr_balanced|fsr_performance", LIVE}, {"SHARPNESS", "80", "0..100", LIVE},
     {"ASPECT", "fit", "fit|stretch|native", LIVE}, {"ANISOTROPY", "game", "game|2|4|8|16", LIVE},
     // Game
     {"FPS_LIMIT", "60", "30|60|90|120|144|display", LIVE}, {"FPS60", "1", "0|1", LIVE},

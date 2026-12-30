@@ -1,5 +1,6 @@
 // Country-Box: the size the game draws its picture at, and the only place that decides it: the window's pixels (Auto) or
 // the fixed Resolution (MP4_RENDER_RESOLUTION), divided by the FSR quality's factor (MP4_UPSCALER).
+// Both on Auto, an integrated GPU draws at most 1080 lines and FSR scales them up: a handheld on a 4K television.
 #pragma once
 
 typedef struct { int w, h; } RenderSize;

@@ -12,6 +12,7 @@
 #define HOLD_NS 300000000ull   // a window being dragged gets a new picture size when it rests
 #define LEAST_H 360
 #define MOST_H 2160
+#define INTEGRATED_H 1080.0
 
 static uint64_t g_window;   // the settled window: width << 32 | height; 0 before the first question
 static unsigned g_changes;
@@ -49,6 +50,7 @@ RenderSize render_size(int shape) {
         uint64_t win = window_settled();
         double w = (double)(win >> 32), wh = (double)(uint32_t)win;
         h = w / ratio < wh ? w / ratio : wh;
+        if (h > INTEGRATED_H && vk_gpu_integrated() && !strcmp(cfg_value("MP4_UPSCALER"), "auto")) h = INTEGRATED_H;
     }
     h /= quality_factor();
     if (h < LEAST_H) h = LEAST_H;

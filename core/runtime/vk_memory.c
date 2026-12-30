@@ -2042,9 +2042,13 @@ static void vram_log(uint64_t frame) {
            m_live_bytes / M, dead_pending());
 }
 
+static int g_integrated;
+int vk_gpu_integrated(void) { return __atomic_load_n(&g_integrated, __ATOMIC_ACQUIRE); }
+
 // Device class: INTEGRATED -> uma; a discrete GPU with a DEVICE_LOCAL heap of 1 GiB or more beside a
 // heap that is not device-local (host memory) -> discrete; otherwise uma (import everywhere). Sets the mirror mode.
 void vk_mem_class_log(const VkPhysicalDeviceProperties *p, const VkPhysicalDeviceMemoryProperties *m) {
+    __atomic_store_n(&g_integrated, p->deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU, __ATOMIC_RELEASE);
     int big_local = -1, host_heap = -1;
     for (uint32_t h = 0; h < m->memoryHeapCount; h++) {
         if (m->memoryHeaps[h].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) {

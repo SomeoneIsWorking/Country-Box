@@ -11,11 +11,12 @@
 
 static SDL_Window *g_window;
 static const char *g_resolution = "auto", *g_upscaler = "native";
-static int g_failed, g_checks;
+static int g_failed, g_checks, g_integrated;
 
 void gfx_window_pixels(int *w, int *h) { SDL_GetWindowSizeInPixels(g_window, w, h); }
 const char *cfg_value(const char *name) { return strstr(name, "UPSCALER") ? g_upscaler : g_resolution; }
 unsigned cfg_version(void) { return 0; }
+int vk_gpu_integrated(void) { return g_integrated; }
 uint64_t plat_now_ns(void) { return SDL_GetTicksNS(); }
 
 static void frames(int ms) {
@@ -54,6 +55,18 @@ int main(void) {
     g_upscaler = "fsr_performance";
     resize(1600, 900), frames(500);
     check(800, 450, "with FSR Performance");
+    g_upscaler = "auto";
+    resize(3840, 2160), frames(500);
+    check(3840, 2160, "a 4K window on a graphics card");
+    g_integrated = 1;
+    check(1920, 1080, "a 4K window on an integrated GPU");
+    g_upscaler = "fsr";
+    check(3840, 2160, "native chosen by hand on an integrated GPU");
+    g_upscaler = "auto";
+    resize(1280, 720), frames(500);
+    check(1280, 720, "a small window on an integrated GPU");
+    g_resolution = "3840x2160";
+    check(3840, 2160, "4K chosen by hand on an integrated GPU");
     g_upscaler = "native", g_resolution = "1920x1080";
     resize(1280, 720), frames(500);
     check(1920, 1080, "a fixed size stays");

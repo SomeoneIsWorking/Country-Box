@@ -39,7 +39,7 @@ static const SettingOption o_render_res[] = {   // render_size.c
     LIT("2560x1440", "2560x1440", "2560 × 1440"), LIT("3840x2160", "3840x2160", "3840 × 2160"),
 };
 static const SettingOption o_upscaler[] = {
-    OPT("bilinear", "bilinear", UI_MENU_OFF), OPT("fsr", "fsr", UI_SET_FSR_NATIVE), OPT("fsr_quality", "fsr_quality", UI_SET_FSR_QUALITY),
+    OPT("auto", "auto", UI_SET_RES_AUTO), OPT("bilinear", "bilinear", UI_MENU_OFF), OPT("fsr", "fsr", UI_SET_FSR_NATIVE), OPT("fsr_quality", "fsr_quality", UI_SET_FSR_QUALITY),
     OPT("fsr_balanced", "fsr_balanced", UI_SET_FSR_BALANCED), OPT("fsr_performance", "fsr_performance", UI_SET_FSR_PERFORMANCE),
 };
 static const SettingOption o_aspect[] = {   // Tropical Freeze draws 16:10 itself (dktf_aspect.c, read at start)
@@ -82,7 +82,7 @@ static SettingRow rows[] = {
     {"video.display_mode", "MP4_FULLSCREEN", "video", ALL, CHOICE(o_display_mode), "windowed", "borderless", "borderless", NA},
     {"video.window_size", "MP4_WINDOW_SIZE", "video", ALL, CHOICE(o_window_size), "1920x1080", "1280x800", "1280x800", NA},
     {"video.render_resolution", "MP4_RENDER_RESOLUTION", "video", ALL, CHOICE(o_render_res), "auto", NULL, NULL, NA},
-    {"video.upscaler", "MP4_UPSCALER", "video", ALL, CHOICE(o_upscaler), "fsr", NULL, NULL, NA},
+    {"video.upscaler", "MP4_UPSCALER", "video", ALL, CHOICE(o_upscaler), "auto", NULL, NULL, NA},
     {"video.sharpness", "MP4_SHARPNESS", "video", ALL, RANGE(0, 100, 5, "%"), "80", NULL, NULL, NA},
     {"video.aspect", "MP4_ASPECT", "video", R, CHOICE(o_aspect_r), "fit", NULL, NULL, NA},
     {"video.aspect", "MP4_ASPECT", "video", TF, CHOICE(o_aspect), "fit", NULL, NULL, NA},
@@ -341,7 +341,6 @@ const char *settings_page_title(int page) { return pages[page].title; }
 const SettingRow *settings_page_row(int page, int i) {
     return pages[page].keys[i] ? settings_find(pages[page].keys[i]) : NULL;
 }
-
 // The public value one step from the one in effect into out; 0 when there is none.
 static int step_value(const SettingRow *r, int dir, char *out, size_t cap) {
     if (r->unavailable != NA || cfg_from_env(r->cfg)) return 0;

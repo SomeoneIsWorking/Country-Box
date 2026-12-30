@@ -19,8 +19,9 @@ A rule for all ports, passed on by the coordinator on 2026-12-29 (`game-port-str
 - `core/runtime/render_size.c` answers "what size does the game draw at": the window's pixels fitted to the picture's shape,
   or the fixed size of `video.render_resolution`, divided by FSR's factor (Quality 1.5, Balanced 1.7, Performance 2), its
   height between 360 and 2160. A window that is being resized is followed once its size has held for 300 ms.
-- `video.upscaler` ("AMD FSR 1") is Off, Native, Quality, Balanced or Performance; Native, the default, only sharpens when
-  the picture has the window's size.
+- `video.upscaler` ("AMD FSR 1") is Auto, Off, Native, Quality, Balanced or Performance; Native only sharpens when the
+  picture has the window's size. Auto, the default, is Native, except on an integrated GPU with the resolution on Auto and a
+  window higher than 1080 lines: the game then draws 1080 lines (issue 0013).
 - An older settings file's `operation_mode` becomes the fixed size it stood for.
 - Tropical Freeze (`dktf_aspect.c`): its size getters answer with that size and its graphics are told to make their targets
   again, as for 16:10.
