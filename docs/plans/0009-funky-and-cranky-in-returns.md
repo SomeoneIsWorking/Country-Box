@@ -1,7 +1,7 @@
 ---
 id: 0009
 title: Funky Kong and Cranky Kong playable in Returns HD
-status: planned
+status: in-progress
 created: 2026-12-30
 ---
 
@@ -19,7 +19,19 @@ Tropical Freeze, in Returns HD too.
 - Cranky's model is in the game, in the shop's scene: body, fur, eyes, glasses and cane, with a skeleton. His only animations are
   the shop's. He has no playable model or animations. Funky's model is not in Returns.
 
+- The models in a level (read from the game's files, 2026-12-31): the Kongs' are stored without a bone hierarchy; what an animation moves is
+  a flat list of joints under the model (`o/m/f`, names such as `Dixie:l_knee_jnt`). Dixie's list has 55: spine 1 to 4, collars, shoulders,
+  elbows, wrists, fingers, knees, ankles, balls of the feet, head, jaw, pupils; only the hips are missing. Diddy's 38 lack collars,
+  ankles and most fingers.
+- Cranky (`level3`, the one skinned mesh there with 51 bones) keeps a full hierarchy from `Skeleton_Root` through `rocker_jnt`, with
+  `staff_jnt` for the cane, a beard of three joints and `eyeglasses_jnt`.
+- The game still has the Unity calls this needs: `SceneManager.LoadSceneAsync`, `Object.Instantiate`, `DontDestroyOnLoad`, `Transform.Find`,
+  and a transform's rotation and position, read and set. `SkinnedMeshRenderer.bones` is gone, so joints are found by name.
+
 ## Design
+
+- Cranky stands in Dixie's place and follows Dixie's skeleton: each joint turns by what hers has turned from its rest pose; a hip points at her
+  knee; the beard, glasses and cane keep their rest pose. Dixie's own meshes are hidden.
 
 - Cranky needs no Tropical Freeze copy: his shop model is kept after the shop's scene is loaded and moves with the second Kong's
   skeleton, bone by bone from the difference to each rest pose; the pogo module is his move.
@@ -28,5 +40,6 @@ Tropical Freeze, in Returns HD too.
 
 ## To find out
 
-- Which bones of Cranky and of Diddy or Dixie belong together, and what the pogo module needs from the player's data.
+- What the pogo module needs from the player's data.
+- Whether the shop's scene can be loaded beside a level without its scripts taking over.
 - Funky's second jump, glide and surfboard that stands on spikes.
