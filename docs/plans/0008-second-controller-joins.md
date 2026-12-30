@@ -18,8 +18,10 @@ player, made once for all the ports, since many of them need it.
 - An idle controller, a handheld's own controls or a wheel is nobody's. One controller that shows up twice (itself and Steam's copy
   of it) is one player: its buttons go down together.
 - The menu: a page in PC OPTIONS of both games and in the launcher that lists the keyboard and each controller with its player. The
-  shared rule for it is Lucent's `player_devices`, which Borderlands 2 and X-Men Legends II use. It is C++, and the runtime here is C
-  that is compiled on the player's machine, so how it gets in is the first step.
+  shared rule for it is Lucent's `player_devices`, which Borderlands 2 (plan 0051) and X-Men Legends II (plan 0266) use. The build
+  on the player's machine compiles C++20 already (the overlay menu), so it goes in as it is and replaces the seats kept in
+  `pad_players.c`; reading presses, the held Start and the kept place stay there.
+- PC OPTIONS has four pages of four fixed settings (`settings.c`). The device page is a fifth, with rows that come and go.
 
 Owner: `core/runtime/pad_players.c`.
 
