@@ -2,7 +2,7 @@
 """Build and run small checks of the shipping runtime sources (Linux); no game files are needed.
 
   coop   coop_check.c: two players land on one enemy (dkcr_coop.c, Returns HD 1.0.0)
-  pads   pads_check.c: which controller is whose, joining and leaving (pad_players.c, SDL's virtual gamepads)
+  pads   pads_check.c: which controller is whose, joining and leaving (pad_players.cpp, SDL's virtual gamepads)
   size   size_check.c: the picture's size follows a window that is resized (render_size.c, a hidden SDL window)
 
 Programs go to core/build/test/. Exit code 0 when every check passes.
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = {
     'coop': (['tests/coop_check.c', 'runtime/dkcr_coop.c'], []),
-    'pads': (['tests/pads_check.c', 'runtime/pad_players.c'], ['-lSDL3']),
+    'pads': (['tests/pads_check.c', 'runtime/pad_players.cpp', 'runtime/third_party/lucent/src/player_devices.cpp'], ['-lSDL3', '-lstdc++']),
     'size': (['tests/size_check.c', 'runtime/render_size.c'], ['-lSDL3']),
 }
 
@@ -33,8 +33,14 @@ def main():
     for name in args.checks or CHECKS:
         sources, libs = CHECKS[name]
         exe = work / f'{name}_check'
-        subprocess.check_call([args.cc, '-std=gnu17', '-O1', '-march=x86-64-v3', '-fno-strict-aliasing', '-Wall', '-Wextra',
-                               '-I', str(ROOT / 'runtime'), *(str(ROOT / s) for s in sources), '-o', str(exe), *libs])
+        flags = ['-O1', '-march=x86-64-v3', '-fno-strict-aliasing', '-Wall', '-Wextra', '-I', str(ROOT / 'runtime'),
+                 '-I', str(ROOT / 'runtime/third_party/lucent/include')]
+        objects = []
+        for source in sources:
+            objects.append(work / f'{name}_{Path(source).name}.o')
+            std = '-std=c++20' if source.endswith('.cpp') else '-std=gnu17'
+            subprocess.check_call([args.cc, std, *flags, '-c', str(ROOT / source), '-o', str(objects[-1])])
+        subprocess.check_call([args.cc, *map(str, objects), '-o', str(exe), *libs])
         failed |= subprocess.run([str(exe)]).returncode != 0
     return int(failed)
 

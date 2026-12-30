@@ -329,18 +329,7 @@ const char *settings_set(const SettingRow *r, const char *v) {
     return NULL;
 }
 
-// ---- the pages inside the games
-static const struct { const char *title, *keys[SETTINGS_PAGE_ROWS]; } pages[SETTINGS_PAGES] = {
-    {"DISPLAY", {"video.display_mode", "video.window_size", "video.vsync", "video.perf_overlay"}},
-    {"GRAPHICS", {"video.render_resolution", "video.upscaler", "video.sharpness", "video.aspect"}},
-    {"CONTROLS", {"controls.pad_layout", "controls.button_pictures", "controls.rumble_strength", "controls.rumble_triggers"}},
-    {"MORE", {"video.anisotropy", "sound.volume", "controls.stick_deadzone", "interface.menu_language"}},
-};
-
-const char *settings_page_title(int page) { return pages[page].title; }
-const SettingRow *settings_page_row(int page, int i) {
-    return pages[page].keys[i] ? settings_find(pages[page].keys[i]) : NULL;
-}
+// ---- the pages inside the games (options_pages.c)
 // The public value one step from the one in effect into out; 0 when there is none.
 static int step_value(const SettingRow *r, int dir, char *out, size_t cap) {
     if (r->unavailable != NA || cfg_from_env(r->cfg)) return 0;

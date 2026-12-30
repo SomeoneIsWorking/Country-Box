@@ -1,3 +1,6 @@
 [submodule "core/runtime/third_party/switch-package-reader"]
 	path = core/runtime/third_party/switch-package-reader
 	url = https://github.com/SomeoneIsWorking/switch-package-reader.git
+[submodule "core/runtime/third_party/lucent"]
+	path = core/runtime/third_party/lucent
+	url = https://github.com/SomeoneIsWorking/lucent.git

@@ -1,4 +1,4 @@
-// Country-Box: who gets which controller, through the shipping runtime/pad_players.c and SDL's own virtual gamepads, which
+// Country-Box: who gets which controller, through the shipping runtime/pad_players.cpp and SDL's own virtual gamepads, which
 // exist inside this program only. Run by tests/runtime_checks.py.
 #include <stdarg.h>
 #include <stdio.h>
@@ -100,6 +100,22 @@ int main(void) {
     hold(&b, A, 1), frames(20), hold(&a, A, 1), frames(200), hold(&b, A, 0), frames(20), hold(&a, A, 0), frames(200);
     hold(&a, B, 1), frames(20), hold(&b, B, 1), frames(200), hold(&a, B, 0), frames(20), hold(&b, B, 0), frames(200);
     check(&a, NULL, "one controller seen twice stays one player");
+    press(&b, START);
+    check(&a, &b, "joined again");
+    player_device_give(b.id, 0);
+    check(&b, &a, "the devices page swaps two controllers");
+    player_device_give(a.id, PLAYER_NOBODY);
+    check(&b, NULL, "and takes player 2's away");
+    player_device_give(b.id, 1);
+    frames(20);
+    check(&own, &b, "player 1's own controller goes to player 2 and an idle one takes its place");
+    player_device_give(0, 1);
+    g_checks++;
+    if (keyboard_player() != 1 || pad_player(1)) g_failed++, printf("FAILED: player 2 plays with the keyboard\n");
+    press(&a, START);
+    g_checks++;
+    if (keyboard_player() != 1 || pad_player(1)) g_failed++, printf("FAILED: Start does not take player 2's place from the keyboard\n");
+    player_device_give(0, 0);
     disconnect_pad(&own), disconnect_pad(&b), disconnect_pad(&a);
     check(NULL, NULL, "none is left");
     a = connect_pad();

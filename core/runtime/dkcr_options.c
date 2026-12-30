@@ -18,6 +18,7 @@
 
 #include "dkcr_offsets.h"
 #include "host.h"
+#include "options_pages.h"
 #include "options_tour.h"
 #include "settings.h"
 
@@ -69,6 +70,7 @@
 #define FN_ACTIVE_SELF (dkcr_off()->fn_active_self)          // GameObject.get_activeSelf()
 #define FN_LOCAL_POS (dkcr_off()->fn_local_pos)            // Transform.get_localPosition_Injected(out Vector3)
 #define FN_LOCAL_SCALE (dkcr_off()->fn_local_scale)          // Transform.get_localScale_Injected(out Vector3)
+#define FN_SET_LOCAL_SCALE (dkcr_off()->fn_set_local_scale)  // Transform.set_localScale_Injected(ref Vector3)
 #define FN_ANCHORED_POS (dkcr_off()->fn_anchored_pos)         // RectTransform.get_anchoredPosition_Injected(out Vector2)
 #define FN_SET_ANCHORED_POS (dkcr_off()->fn_set_anchored_pos)     // RectTransform.set_anchoredPosition_Injected(ref Vector2)
 #define FN_SIZE_DELTA (dkcr_off()->fn_size_delta)           // RectTransform.get_sizeDelta_Injected(out Vector2)
@@ -205,16 +207,18 @@ static void vec_out(Cpu *c, uint64_t fn, uint64_t obj, float out[3]) {
     c->sp += 64;
 }
 
-static void vec2_in(Cpu *c, uint64_t fn, uint64_t rect, float x, float y) {
+static void vec3_in(Cpu *c, uint64_t fn, uint64_t rect, float x, float y, float z) {
     c->sp -= 64;
     uint64_t at = c->sp + 16;
-    uint32_t ux, uy;
-    memcpy(&ux, &x, 4), memcpy(&uy, &y, 4);
-    ST32(at, ux), ST32(at + 4, uy);
+    uint32_t ux, uy, uz;
+    memcpy(&ux, &x, 4), memcpy(&uy, &y, 4), memcpy(&uz, &z, 4);
+    ST32(at, ux), ST32(at + 4, uy), ST32(at + 8, uz);
     uint64_t self = native_self(rect);
     if (self) call(c, fn, 1, self, at, 0);
     c->sp += 64;
 }
+
+static void vec2_in(Cpu *c, uint64_t fn, uint64_t rect, float x, float y) { vec3_in(c, fn, rect, x, y, 0); }
 
 static void set_anchored(Cpu *c, uint64_t rect, float x, float y) { vec2_in(c, FN_SET_ANCHORED_POS, rect, x, y); }
 
@@ -294,15 +298,16 @@ static void describe(Cpu *c, uint64_t ctrl) {
 #define OFF_OPT_ACT_CONTROLS (dkcr_off()->off_opt_act_controls)    // OptionsUIController.ActivateControlsPanel()
 #define OFF_OPT_ACT_PAIRING (dkcr_off()->off_opt_act_pairing)     // OptionsUIController.ActivatePairingPanel() (the Controls plank)
 
-#define ROWS SETTINGS_PAGE_ROWS   // a cloned Audio page holds four
-#define CATS SETTINGS_PAGES
-#define PLANK_LETTERS 11          // what fits between a row's arrows (place_row)
+#define ROWS OPTIONS_ROWS   // a cloned Audio page holds four
+#define CATS OPTIONS_PAGES
+enum { LABEL_LETTERS = 14, PLANK_LETTERS = 11 };   // what fits on a row and between its arrows (place_row)
 
 typedef struct {
     uint64_t ctrl, panels, opt_panel, plank;   // the game's controller, its panels controller and options panel; our plank
-    uint64_t cat_panel, cat_extra;             // the categories page (a clone of the options panel) and its added plank
+    uint64_t cat_panel, cat_extra[CATS];         // the categories page (a clone of the options panel) and its last plank
     uint64_t page, page_title, rows[ROWS], values[ROWS], extra[ROWS];   // one category's page (a clone of Audio)
     int cat, hold;
+    unsigned shown;                            // the version of the page (options_pages.h) that the rows show
 } Ctx;
 static Ctx g_ctx[4];
 static int g_nctx;
@@ -346,6 +351,17 @@ static uint64_t add_button(Cpu *c, uint64_t panel, uint64_t button, const char *
     return clone;
 }
 
+// The game centres a panel's planks between its title and BACK, where four fit: more are drawn smaller.
+#define PLANKS_FIT 4
+static void fit_planks(Cpu *c, uint64_t panel) {
+    uint32_t n = count_of(panel);
+    if (n <= PLANKS_FIT) return;
+    uint64_t group = call(c, FN_GET_PARENT, 0, tr(c, button_at(panel, 0)), 0, 0);
+    float scale[3], by = (float)PLANKS_FIT / (float)n;
+    vec_out(c, FN_LOCAL_SCALE, group, scale);
+    vec3_in(c, FN_SET_LOCAL_SCALE, group, scale[0] * by, scale[1] * by, scale[2]);
+}
+
 // A clone of a whole panel beside it, initialized as the game initializes its own.
 static uint64_t clone_panel(Cpu *c, uint64_t panel, const char *name) {
     uint64_t clone = call(c, FN_INSTANTIATE_PARENT, 2, panel, call(c, FN_GET_PARENT, 0, tr(c, panel), 0, 0), 0);
@@ -361,20 +377,21 @@ static void set_tmp(Cpu *c, uint64_t tmp, const char *text) {
 }
 
 static void fill_row(Cpu *c, Ctx *x, int i) {
-    const SettingRow *r = settings_page_row(x->cat, i);
-    char v[64];
-    if (!r || !ok_ptr(x->rows[i])) return;
-    set_label(c, label_of(c, x->rows[i]), settings_short_label(r));
-    settings_plank_value(r, PLANK_LETTERS, v, sizeof v);
-    set_tmp(c, x->values[i], v);
+    char t[64];
+    if (i >= options_page_rows(x->cat) || !ok_ptr(x->rows[i])) return;
+    options_row_label(x->cat, i, LABEL_LETTERS, t, sizeof t);
+    set_label(c, label_of(c, x->rows[i]), t);
+    options_row_value(x->cat, i, PLANK_LETTERS, t, sizeof t);
+    set_tmp(c, x->values[i], t);
 }
 
 static void fill_page(Cpu *c, Ctx *x) {
-    set_label(c, x->page_title, settings_page_title(x->cat));
+    x->shown = options_page_version(x->cat);
+    set_label(c, x->page_title, options_page_title(x->cat));
     for (int i = 0; i < ROWS; i++) {
         if (!ok_ptr(x->rows[i])) continue;
         uint64_t go = call(c, FN_GET_GAMEOBJECT, 0, x->rows[i], 0, 0);
-        call(c, FN_SET_ACTIVE, 1, go, settings_page_row(x->cat, i) != NULL, 0);
+        call(c, FN_SET_ACTIVE, 1, go, i < options_page_rows(x->cat), 0);
         fill_row(c, x, i);
     }
 }
@@ -473,12 +490,13 @@ static void build(Cpu *c, Ctx *x) {
                    (unsigned long long)theirs);
         }
         uint32_t n = count_of(x->cat_panel);
-        x->cat_extra = n ? add_button(c, x->cat_panel, button_at(x->cat_panel, n - 1), "CB_Category") : 0;
+        for (uint32_t i = n; n && i < CATS; i++) x->cat_extra[i] = add_button(c, x->cat_panel, button_at(x->cat_panel, n - 1), "CB_Category");
+        fit_planks(c, x->cat_panel);
         // every category plank clicks as the Audio plank (the Controls plank also starts the controller pairing)
         uint64_t first = button_at(x->cat_panel, 0), click = call(c, FN_GET_ON_CLICK, 0, first, 0, 0);
         for (uint32_t i = 0; i < CATS && i < count_of(x->cat_panel); i++) {
             uint64_t b = button_at(x->cat_panel, i);
-            set_label(c, label_of(c, b), settings_page_title((int)i));
+            set_label(c, label_of(c, b), options_page_title((int)i));
             if (i && ok_ptr(click)) {
                 call(c, FN_SET_ON_CLICK, 1, b, click, 0);
                 store_ptr(b + BUTTON_ON_SELECT, LD64(first + BUTTON_ON_SELECT));
@@ -566,9 +584,7 @@ static int register_panel(Cpu *c, uint64_t panels, uint64_t panel) {
 // One step of the selected row by dir (+1 / -1), saved at once.
 static void step_row(Cpu *c, Ctx *x, int dir) {
     int i = selected(c, x->page);
-    const SettingRow *r = i >= 0 && i < ROWS ? settings_page_row(x->cat, i) : NULL;
-    if (!r || !settings_step(r, dir)) return;
-    fill_row(c, x, i);
+    if (i >= 0 && options_row_step(x->cat, i, dir)) fill_row(c, x, i);
 }
 
 // The game's handler of a plank, run with one of the controller's panel fields pointing at our panel: the game opens it
@@ -646,15 +662,16 @@ static int hook_audio(Cpu *c, void *arg) {
 // UINavPanel.Activate (both overloads): after the game's body, the buttons we added are shown as the panel shows its own.
 static int hook_nav_activate(Cpu *c, void *arg) {
     if (g_in_init) return 0;
-    uint64_t self = c->x[0], show[ROWS + 1] = {0};
+    uint64_t self = c->x[0], show[CATS + ROWS] = {0};
     int n = 0;
     for (int k = 0; k < g_nctx && !n; k++) {
         Ctx *x = &g_ctx[k];
         if (self == x->opt_panel) show[n++] = x->plank;
-        else if (self == x->cat_panel) show[n++] = x->cat_extra;
+        else if (self == x->cat_panel)
+            for (int i = 0; i < CATS; i++) show[n++] = x->cat_extra[i];
         else if (self == x->page)
             for (int i = 0; i < ROWS; i++)
-                if (x->extra[i] && settings_page_row(x->cat, i)) show[n++] = x->extra[i];
+                if (x->extra[i] && i < options_page_rows(x->cat)) show[n++] = x->extra[i];
     }
     if (!n) return 0;
     g_in_init = 1;
@@ -779,7 +796,7 @@ static void lend_source(Ctx *x) {
 static void tour(Cpu *c) {
     static enum { T_OPTIONS, T_CATEGORIES, T_PAGE, T_BACK, T_END } step;
     static int cat;
-    static const char *const names[CATS] = {"page-1", "page-2", "page-3", "page-4"};
+    static const char *const names[CATS] = {"page-1", "page-2", "page-3", "page-4", "page-5"};
     Ctx *x = &g_ctx[0];
     switch (step) {
     case T_OPTIONS:
@@ -811,16 +828,27 @@ static void tour(Cpu *c) {
     }
 }
 
+// A page whose rows changed by themselves (a controller came, went or joined).
+static void refresh(Cpu *c, Ctx *x) {
+    if (!active(x->page) || x->shown == options_page_version(x->cat)) return;
+    int had[ROWS];
+    for (int i = 0; i < ROWS; i++) had[i] = call(c, FN_ACTIVE_SELF, 0, call(c, FN_GET_GAMEOBJECT, 0, x->rows[i], 0, 0), 0, 0) & 1;
+    fill_page(c, x);
+    for (int i = 0; i < options_page_rows(x->cat); i++)
+        if (!had[i]) call(c, FN_BUTTON_RESET, 1, x->rows[i], 0, 0), call(c, FN_BUTTON_SHOW, 0, x->rows[i], 0, 0);
+}
+
 // The game reads its controllers on its main thread, where its methods may be called.
 void dkcr_options_poll(Cpu *c) {
     static uint64_t seen;
     static __thread int inside;
-    if (!options_tour() || g_mode != 1 || !g_nctx || inside || g_in_init || g_frame == seen) return;
+    if (g_mode != 1 || !g_nctx || inside || g_in_init || g_frame == seen) return;
     seen = g_frame;
     inside = 1;
     Regs saved;
     regs_save(c, &saved);
-    tour(c);
+    for (int i = 0; i < g_nctx; i++) refresh(c, &g_ctx[i]);
+    if (options_tour()) tour(c);
     regs_back(c, &saved);
     inside = 0;
 }

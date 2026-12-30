@@ -53,7 +53,7 @@ def runtime_sources():
     """Every runtime C and C++ file of the binary: runtime/*.c, *.cpp, platform/*.c, ui/*.cpp and Dear ImGui (with its
     Vulkan back end). kernel_probe_spin.c is lifted-run code, built with the generated flags."""
     pats = ('*.c', '*.cpp', 'platform/*.c', 'ui/*.cpp', 'third_party/imgui/*.cpp', 'third_party/imgui/backends/*.cpp',
-            'third_party/switch-package-reader/src/*.c')
+            'third_party/switch-package-reader/src/*.c', 'third_party/lucent/src/player_devices.cpp')
     is_win = sys.platform == 'win32' or os.name == 'nt'
     skip = {'kernel_probe_spin.c'}
     if is_win:
@@ -119,7 +119,8 @@ def ninja_text(gen, out, mods, gen_opt='-O1', lifted_from=None):
         deps = ROOT.parent / 'toolchain' / 'deps-mingw'
         compat_dir = RUNTIME / 'platform' / 'compat'
         rt_inc = inc + ['-I', a(out), '-I', a(compat_dir), '-I', a(RUNTIME / 'third_party'),
-                        '-I', a(RUNTIME / 'third_party' / 'vma'), '-I', a(RUNTIME / 'third_party' / 'imgui')]
+                        '-I', a(RUNTIME / 'third_party' / 'vma'), '-I', a(RUNTIME / 'third_party' / 'imgui'),
+                        '-I', a(RUNTIME / 'third_party' / 'lucent' / 'include')]
         if deps.is_dir() and (deps / 'include').is_dir():
             rt_inc += ['-I', a(deps / 'include'), '-I', a(deps / 'include' / 'vma')]
         gen_flags_str = " ".join([gen_opt if f == "-O1" else f for f in GEN_FLAGS] + inc)
@@ -133,7 +134,8 @@ def ninja_text(gen, out, mods, gen_opt='-O1', lifted_from=None):
         libs_str = " ".join(win_libs)
     else:
         rt_inc = inc + ['-I', a(out), '-I', a(RUNTIME / 'third_party'), '-I', a(RUNTIME / 'third_party' / 'vma'),
-                        '-I', a(RUNTIME / 'third_party' / 'imgui')] + [a(f) for f in pkg('--cflags', PKGS)]
+                        '-I', a(RUNTIME / 'third_party' / 'imgui'),
+                        '-I', a(RUNTIME / 'third_party' / 'lucent' / 'include')] + [a(f) for f in pkg('--cflags', PKGS)]
         gen_flags_str = " ".join([gen_opt if f == "-O1" else f for f in GEN_FLAGS] + inc)
         rt_flags_str = " ".join(RT_FLAGS + rt_inc)
         cxx_flags_str = " ".join(CXX_FLAGS + rt_inc)

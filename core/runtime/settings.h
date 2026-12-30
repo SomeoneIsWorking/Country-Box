@@ -71,11 +71,6 @@ const char *settings_short_value(const SettingRow *r, const SettingOption *o);
 // key (cfg_set; "default" resets it); the caller saves (cfg_save).
 const char *settings_set(const SettingRow *r, const char *v);
 
-// The pages of the menu inside the games' own Options screen (dkcr_options.c, dktf_options.c): a page is one plank there
-// and holds up to SETTINGS_PAGE_ROWS rows. settings_page_row: NULL for an empty place.
-enum { SETTINGS_PAGES = 4, SETTINGS_PAGE_ROWS = 4 };
-const char *settings_page_title(int page);
-const SettingRow *settings_page_row(int page, int i);
 // One step of a row, dir -1 or +1: whether there is one, and taking it (stored and saved; 0: at the end).
 int settings_can_step(const SettingRow *r, int dir);
 int settings_step(const SettingRow *r, int dir);

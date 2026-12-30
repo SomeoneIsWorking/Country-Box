@@ -350,12 +350,20 @@ static void stick(SDL_GamepadAxis ax, SDL_GamepadAxis ay, float dead, int32_t ou
     stick_of(pad, ax, ay, dead, out);
 }
 
+// Under lock: player 2's gamepad, which shakes once when it becomes theirs.
+static void greet_player2(SDL_Gamepad *g) {
+    if (g == pad2) return;
+    pad2 = g;
+    uint16_t v = rumble_motor(0.5f, 1, (float)cfg_double("MP4_RUMBLE_STRENGTH") / 100);
+    if (g && v) SDL_RumbleGamepad(g, v, v, 200);
+}
+
 // Under lock, state 1: the gamepads as they are now, and what player 1's can do when it is another one.
 static void pads_refresh(void) {
     SDL_UpdateGamepads();
     pad_players_update(plat_now_ns() / 1000000u);
     pad = pad_player(0);
-    pad2 = pad_player(1);
+    greet_player2(pad_player(1));
     SDL_JoystickID id = pad ? SDL_GetGamepadID(pad) : 0;
     if (id == pad_id) return;
     pad_id = id;
@@ -477,6 +485,33 @@ static int pad_read(uint64_t *b, int32_t sl[2], int32_t sr[2]) {
     return 1;
 }
 
+// Under lock: what the keyboard and mouse hold, over what is there already. One player has them.
+static void keyboard_read(uint64_t *b, int32_t sl[2], int32_t sr[2]) {
+    if (!gfx_window_handle() || !cur_active) return;
+    uint8_t down[KEY_COUNT] = {0};
+    // Mouse buttons count only while the cursor is captured, and a button already held when the capture began
+    // (the click that refocused the window) is ignored until it is released.
+    static int was_captured;
+    static uint8_t mouse_ignore[KEY_COUNT];
+    int cap = cur_captured != 0;
+    for (int k = 1; k < KEY_COUNT; k++) {
+        down[k] = key_down(k);
+        if (k < KEY_MOUSE_L || k > KEY_MOUSE_X2) continue;
+        if (cap && !was_captured) mouse_ignore[k] = down[k];
+        if (!down[k]) mouse_ignore[k] = 0;
+        if (!cap || mouse_ignore[k]) down[k] = 0;
+    }
+    was_captured = cap;
+    *b |= input_map_buttons(down);
+    int32_t k[2];
+    input_map_stick(down, 0, k);
+    pick(&sl[0], &sl[1], k[0], k[1]);
+    input_map_stick(down, 1, k);
+    pick(&sr[0], &sr[1], k[0], k[1]);
+    mouse_camera(k);
+    pick(&sr[0], &sr[1], k[0], k[1]);
+}
+
 static void poll_merged(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry) {
     uint64_t b = 0;
     int32_t sl[2] = {0, 0}, sr[2] = {0, 0};
@@ -485,30 +520,7 @@ static void poll_merged(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx
     if (state > 0) {
         binds_refresh();
         if (state == 1) pad_read(&b, sl, sr);
-        if (gfx_window_handle() && cur_active) {
-            uint8_t down[KEY_COUNT] = {0};
-            // Mouse buttons count only while the cursor is captured, and a button already held when the capture began
-            // (the click that refocused the window) is ignored until it is released.
-            static int was_captured;
-            static uint8_t mouse_ignore[KEY_COUNT];
-            int cap = cur_captured != 0;
-            for (int k = 1; k < KEY_COUNT; k++) {
-                down[k] = key_down(k);
-                if (k < KEY_MOUSE_L || k > KEY_MOUSE_X2) continue;
-                if (cap && !was_captured) mouse_ignore[k] = down[k];
-                if (!down[k]) mouse_ignore[k] = 0;
-                if (!cap || mouse_ignore[k]) down[k] = 0;
-            }
-            was_captured = cap;
-            b |= input_map_buttons(down);
-            int32_t k[2];
-            input_map_stick(down, 0, k);
-            pick(&sl[0], &sl[1], k[0], k[1]);
-            input_map_stick(down, 1, k);
-            pick(&sr[0], &sr[1], k[0], k[1]);
-            mouse_camera(k);
-            pick(&sr[0], &sr[1], k[0], k[1]);
-        }
+        if (keyboard_player() != 1) keyboard_read(&b, sl, sr);
     }
     // Minus and Plus held together (gamepad or keys) open or close the menu and never reach the game
     static int combo_held;
@@ -554,13 +566,13 @@ void input_poll(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_
 }
 
 // ---- Country-Box co-op: player 2's gamepad (ov_input.c reports it as controller id 1, full-key). Buttons and sticks
-// only, with player 1's layout, bindings and dead zone; no keyboard, rumble or motion.
+// only, with player 1's layout, bindings and dead zone; no rumble or motion. The keyboard, when it is player 2's.
 
-// Under lock: player 2's gamepad is there.
+// Under lock: player 2 has something to play with.
 static int p2_ready(void) {
     if (!state) start();
     if (state == 1) pads_refresh();
-    return state == 1 && pad2 && SDL_GamepadConnected(pad2);
+    return state > 0 && (keyboard_player() == 1 || (pad2 && SDL_GamepadConnected(pad2)));
 }
 
 int input_pad2_connected(void) {
@@ -574,7 +586,10 @@ void input_poll_p2(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int
     uint64_t b = 0;
     int32_t sl[2] = {0, 0}, sr[2] = {0, 0};
     plat_mutex_lock(&lock);
-    if (p2_ready()) {
+    if (p2_ready() && keyboard_player() == 1) {
+        binds_refresh();
+        keyboard_read(&b, sl, sr);
+    } else if (p2_ready()) {
         uint8_t pd[PAD_COUNT] = {0};
         gamepad_buttons(pad2, pd);
         b = input_map_pad_buttons(pd, pad_layout_get());
@@ -590,6 +605,28 @@ void input_poll_p2(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int
     stick_bits(&b, sl[0], sl[1], B_SL_LEFT);
     stick_bits(&b, sr[0], sr[1], B_SR_LEFT);
     *buttons = b; *lx = sl[0]; *ly = sl[1]; *rx = sr[0]; *ry = sr[1];
+}
+
+int input_devices(PlayerDevice out[PLAYER_DEVICES_MAX]) {
+    plat_mutex_lock(&lock);
+    int n = player_devices(out);
+    plat_mutex_unlock(&lock);
+    return n;
+}
+
+int input_device_give(SDL_JoystickID id, int player) {
+    plat_mutex_lock(&lock);
+    int ok = player_device_give(id, player);
+    if (ok && state == 1) pads_refresh();
+    plat_mutex_unlock(&lock);
+    return ok;
+}
+
+unsigned input_devices_version(void) {
+    plat_mutex_lock(&lock);
+    unsigned v = player_devices_version();
+    plat_mutex_unlock(&lock);
+    return v;
 }
 
 void input_poll_ui(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry) {

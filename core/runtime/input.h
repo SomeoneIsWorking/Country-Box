@@ -4,6 +4,8 @@
 #pragma once
 #include <stdint.h>
 
+#include "pad_players.h"
+
 // Bits of libnx HidNpadButton (A=0 B=1 X=2 Y=3 StickL=4 StickR=5 L=6 R=7 ZL=8 ZR=9 Plus=10 Minus=11 Left=12 Up=13 Right=14
 // Down=15) and the stick directions (StickLLeft..Down 16-19, StickRLeft..Down 20-23, derived from the sticks).
 // Sticks are -32767..32767, up is +y. MP4_INPUT=none reports no input. Callable from any thread.
@@ -13,9 +15,12 @@ void input_poll(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_
 void input_poll_ui(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);
 void input_block(int on);
 // Country-Box co-op: player 2, the second gamepad (buttons and sticks, blocked like input_poll); input_poll_p2 reports
-// nothing and input_pad2_connected 0 without one. Callable from any thread.
+// nothing and input_pad2_connected 0 without one. Callable from any thread. Which device is whose: pad_players.h.
 int input_pad2_connected(void);
 void input_poll_p2(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);
+int input_devices(PlayerDevice out[PLAYER_DEVICES_MAX]);
+int input_device_give(SDL_JoystickID id, int player);
+unsigned input_devices_version(void);
 // The in-game menu (ui/menu.h): input_menu(1) when it opens (input_poll reports nothing, the cursor is released), (0) when
 // it closes (nothing until every button and stick direction is released). Independent of input_block.
 void input_menu(int open);

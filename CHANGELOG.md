@@ -5,6 +5,9 @@
 - **Smooth on a handheld connected to a 4K television** — **AMD FSR 1** has an **Auto** choice, the default: with **Resolution**
   on Auto, an integrated GPU draws at most 1080 lines and FSR scales them up to the screen. Returns HD drew full 4K there and
   ran at 45 frames a second on a ROG Ally. A size or quality picked by hand stays exact.
+- **A devices page** — **Options → PC OPTIONS → DEVICES** in both games lists the keyboard and each controller with the player it
+  plays for, and changes it while playing. One player on the keyboard and one on a controller works too.
+- **Player 2's controller vibrates once** when it joins.
 
 ## 1.0.12.5 — 2026-12-30 (SomeoneIsWorking's fork)
 

@@ -71,6 +71,7 @@ These rows are copied from fe3h-pc-recomp's `THIRD_PARTY_NOTICES.md` at `47ef991
 | Component | Source | License | How it is used |
 |---|---|---|---|
 | switch-package-reader | https://github.com/SomeoneIsWorking/switch-package-reader | MIT | submodule `runtime/third_party/switch-package-reader`, in the launcher and the games: reads an NSP or XCI in place |
+| Lucent (`player_devices` only) | https://github.com/SomeoneIsWorking/lucent | MIT | submodule `runtime/third_party/lucent`, in the games: which device plays for which player |
 
 ## Button pictures
 

@@ -26,6 +26,7 @@ typedef struct {
     uint64_t fn_active_self;   // GameObject.get_activeSelf()
     uint64_t fn_local_pos;   // Transform.get_localPosition_Injected(out Vector3)
     uint64_t fn_local_scale;   // Transform.get_localScale_Injected(out Vector3)
+    uint64_t fn_set_local_scale;   // Transform.set_localScale_Injected(ref Vector3)
     uint64_t fn_anchored_pos;   // RectTransform.get_anchoredPosition_Injected(out Vector2)
     uint64_t fn_set_anchored_pos;   // RectTransform.set_anchoredPosition_Injected(ref Vector2)
     uint64_t fn_size_delta;   // RectTransform.get_sizeDelta_Injected(out Vector2)
@@ -115,6 +116,7 @@ static const DkcrOff dkcr_off_100 = {
     .fn_active_self = 0x40d8640ull,
     .fn_local_pos = 0x40eabe0ull,
     .fn_local_scale = 0x40ebad0ull,
+    .fn_set_local_scale = 0x40ebbc0ull,
     .fn_anchored_pos = 0x40e9740ull,
     .fn_set_anchored_pos = 0x40e9830ull,
     .fn_size_delta = 0x40e9920ull,
@@ -199,6 +201,7 @@ static const DkcrOff dkcr_off_110 = {
     .fn_active_self = 0x503c840ull,
     .fn_local_pos = 0x5053db0ull,
     .fn_local_scale = 0x5054f20ull,
+    .fn_set_local_scale = 0x5055050ull,
     .fn_anchored_pos = 0x5052370ull,
     .fn_set_anchored_pos = 0x5052490ull,
     .fn_size_delta = 0x50525c0ull,

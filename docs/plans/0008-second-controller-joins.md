@@ -17,13 +17,14 @@ player, made once for all the ports, since many of them need it.
 - Player 2's controller drops out: the place is kept for half a minute, for that controller or another one.
 - An idle controller, a handheld's own controls or a wheel is nobody's. One controller that shows up twice (itself and Steam's copy
   of it) is one player: its buttons go down together.
-- The menu: a page in PC OPTIONS of both games and in the launcher that lists the keyboard and each controller with its player. The
-  shared rule for it is Lucent's `player_devices`, which Borderlands 2 (plan 0051) and X-Men Legends II (plan 0266) use. The build
-  on the player's machine compiles C++20 already (the overlay menu), so it goes in as it is and replaces the seats kept in
-  `pad_players.c`; reading presses, the held Start and the kept place stay there.
-- PC OPTIONS has four pages of four fixed settings (`settings.c`). The device page is a fifth, with rows that come and go.
+- The menu: PC OPTIONS, DEVICES in both games (`core/runtime/options_pages.c`) lists the keyboard and each controller with Player 1,
+  Player 2 or Nobody. A change counts at once; what it takes the place of goes where the device came from. It is not saved, since a
+  controller has no name that lasts, and so the launcher, which runs before the game, has no such page.
+- The rule for who holds what is Lucent's `player_devices` (submodule `core/runtime/third_party/lucent`), as in Borderlands 2 (its
+  plan 0051), X-Men Legends II (0266) and Super Mario Sunshine (0033). What a press means is this port's own.
+- Player 2's controller vibrates once when it becomes theirs.
 
-Owner: `core/runtime/pad_players.c`.
+Owner: `core/runtime/pad_players.cpp`.
 
 ## Progress
 

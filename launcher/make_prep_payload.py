@@ -20,6 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 CORE = ROOT / 'core'
+LUCENT = ['LICENSE', 'include/lucent/player_devices.h', 'src/player_devices.cpp']   # what the runtime builds of it
 TOOLS = ['build_linux.py', 'build_game.py', 'build_shaders.py', 'romfs_index.py', 'check_content.py', 'hostmem.py',
          'requirements.txt']
 
@@ -69,7 +70,11 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     # core/recomp (the lifter), core/tools (the build), core/runtime (sources: C, C++, headers, third_party)
     copy_tree(CORE / 'recomp', out / 'core' / 'recomp')
-    copy_tree(CORE / 'runtime', out / 'core' / 'runtime', skip_files=('.git',))
+    copy_tree(CORE / 'runtime', out / 'core' / 'runtime', skip_dirs=('lucent',), skip_files=('.git',))
+    for name in LUCENT:
+        dst = out / 'core' / 'runtime' / 'third_party' / 'lucent' / name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(CORE / 'runtime' / 'third_party' / 'lucent' / name, dst)
     (out / 'core' / 'tools').mkdir(parents=True, exist_ok=True)
     for name in TOOLS:
         shutil.copy2(CORE / 'tools' / name, out / 'core' / 'tools' / name)

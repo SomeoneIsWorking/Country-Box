@@ -25,12 +25,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "cfg.h"
 #include "dktf_offsets.h"
 #include "host.h"
+#include "options_pages.h"
 #include "options_tour.h"
 #include "settings.h"
-#include "ui_text.h"
 
 #define PC_OPTIONS_LABEL "PC OPTIONS"
 
@@ -275,7 +274,7 @@ static int find_base(Cpu *c, uint64_t movie, const char *path, int depth) {
 #define ROW_Y (-56.0)      // the first plank of the page and the step between them (the Audio page: -29 and 122)
 #define ROW_STEP 112.0
 #define ROW_SCALE 0.92
-#define PLANK_LETTERS 18   // what fits on a value plank
+enum { LABEL_LETTERS = 24, PLANK_LETTERS = 18 };   // what fits above a value plank and on it
 
 // Where the game has the rows.
 static const char *const g_moved[2] = {"options_audio.toggle_fxVolume.y", "options_audio.toggle_musicVolume.y"};
@@ -287,17 +286,17 @@ static const char *row_path(int i, const char *member) {
     return p;
 }
 
-static int rows_shown(void) { return g_add->extra[1][0] ? SETTINGS_PAGE_ROWS : 2; }
+static int rows_shown(void) { return g_add->extra[1][0] ? OPTIONS_ROWS : 2; }
 
 static void fill_row(Cpu *c, uint64_t movie, int i) {
-    const SettingRow *r = settings_page_row(g_cat, i);
-    char value[64] = "";
-    if (r) settings_plank_value(r, PLANK_LETTERS, value, sizeof value);
-    set_bool(c, movie, row_path(i, "visible"), r != NULL);
-    set_text(c, movie, row_path(i, "toggle_Title.text"), r ? ui_text_in("en", r->label) : "");
+    char label[64], value[64];
+    options_row_label(g_cat, i, LABEL_LETTERS, label, sizeof label);
+    options_row_value(g_cat, i, PLANK_LETTERS, value, sizeof value);
+    set_bool(c, movie, row_path(i, "visible"), i < options_page_rows(g_cat));
+    set_text(c, movie, row_path(i, "toggle_Title.text"), label);
     invoke_s(c, movie, row_path(i, "setToggleText"), value);
-    invoke_d(c, movie, row_path(i, "setArrowLeftEnabled"), r && settings_can_step(r, -1));
-    invoke_d(c, movie, row_path(i, "setArrowRightEnabled"), r && settings_can_step(r, +1));
+    invoke_d(c, movie, row_path(i, "setArrowLeftEnabled"), options_row_can_step(g_cat, i, -1));
+    invoke_d(c, movie, row_path(i, "setArrowRightEnabled"), options_row_can_step(g_cat, i, +1));
 }
 
 static void focus_row(Cpu *c, uint64_t movie) {
@@ -325,6 +324,15 @@ static void place_arrows(Cpu *c, uint64_t movie, int i) {
     }
 }
 
+static unsigned g_shown;   // the version of the page (options_pages.h) that the rows show
+static void fill_page(Cpu *c, uint64_t movie) {
+    g_shown = options_page_version(g_cat);
+    int n = options_page_rows(g_cat);
+    if (g_cursor >= n) g_cursor = n - 1;
+    for (int i = 0; i < rows_shown(); i++) fill_row(c, movie, i);
+    focus_row(c, movie);
+}
+
 static void open_page(Cpu *c, uint64_t movie) {
     double x = 0;
     invoke0(c, movie, "options_audio.clearScreen");
@@ -335,15 +343,14 @@ static void open_page(Cpu *c, uint64_t movie) {
             add_clip(c, movie, "utilities.BaseToggle", "options_audio", g_add->extra[i], sizeof g_add->extra[i]))
             place_arrows(c, movie, i + 2);
     g_cursor = 0;
-    set_text(c, movie, "options_audio.txt_title.text", settings_page_title(g_cat));
+    set_text(c, movie, "options_audio.txt_title.text", options_page_title(g_cat));
     for (int i = 0; i < rows_shown(); i++) {
         set_num(c, movie, row_path(i, "x"), x);
         set_num(c, movie, row_path(i, "y"), ROW_Y + i * ROW_STEP);
         set_num(c, movie, row_path(i, "scaleX"), ROW_SCALE);
         set_num(c, movie, row_path(i, "scaleY"), ROW_SCALE);
-        fill_row(c, movie, i);
     }
-    focus_row(c, movie);
+    fill_page(c, movie);
     set_text(c, movie, "options_audio.txt_fx.text", "");
     set_text(c, movie, "options_audio.txt_music.text", "");
     set_bool(c, movie, "options_audio.visible", 1);
@@ -415,11 +422,11 @@ static void dress_categories(Cpu *c, uint64_t movie) {
     get_bool(c, movie, plank(3, "btn_disabled.visible"), &g_disabled3);
     set_bool(c, movie, plank(3, "btn_disabled.visible"), 0);
     place_planks(c, movie, 0);
-    for (int i = 0; i < SETTINGS_PAGES; i++) {
-        plank_show(c, movie, i, settings_page_title(i));
+    for (int i = 0; i < OPTIONS_PAGES; i++) {
+        plank_show(c, movie, i, options_page_title(i));
         plank_state(c, movie, i, i == g_cat ? "Highlighted" : "Unpressed");
     }
-    for (int i = SETTINGS_PAGES; i < (g_add->plank6[0] ? 6 : 5); i++) set_bool(c, movie, plank(i, "visible"), 0);
+    for (int i = OPTIONS_PAGES; i < (g_add->plank6[0] ? 6 : 5); i++) set_bool(c, movie, plank(i, "visible"), 0);
 }
 
 // The planks as the game's Options_main.initMenu names them: in a level and at the title, or on the map.
@@ -587,7 +594,7 @@ static int user_input(Cpu *c) {
         if (pressed(c, provider, K_UP) || pressed(c, provider, K_DOWN)) {
             int down = pressed(c, provider, K_DOWN);
             plank_state(c, movie, g_cat, "Unpressed");
-            g_cat = (g_cat + (down ? 1 : SETTINGS_PAGES - 1)) % SETTINGS_PAGES;
+            g_cat = (g_cat + (down ? 1 : OPTIONS_PAGES - 1)) % OPTIONS_PAGES;
             plank_state(c, movie, g_cat, "Highlighted");
             step_sound(c, movie, down);
         } else if (pressed(c, provider, K_A)) {
@@ -606,15 +613,15 @@ static int user_input(Cpu *c) {
             g_state = S_NONE;
             return 0;
         }
-        int n = 0, left = pressed(c, provider, K_LEFT);
-        while (n < rows_shown() && settings_page_row(g_cat, n)) n++;
+        int left = pressed(c, provider, K_LEFT), n = options_page_rows(g_cat);
+        if (n > rows_shown()) n = rows_shown();
         if (pressed(c, provider, K_UP) || pressed(c, provider, K_DOWN)) {
             int down = pressed(c, provider, K_DOWN);
             g_cursor = (g_cursor + (down ? 1 : n - 1)) % n;
             step_sound(c, movie, down);
             focus_row(c, movie);
         } else if (left || pressed(c, provider, K_RIGHT)) {
-            if (settings_step(settings_page_row(g_cat, g_cursor), left ? -1 : 1)) {
+            if (options_row_step(g_cat, g_cursor, left ? -1 : 1)) {
                 step_sound(c, movie, !left);
                 fill_row(c, movie, g_cursor);
                 focus_row(c, movie);
@@ -631,7 +638,7 @@ static int user_input(Cpu *c) {
 // ---- CB_OPTIONS_TOUR (options_tour.h): the pause menu's movie, at the title or wherever it is up, shows its Options.
 static void tour(Cpu *c, uint64_t movie) {
     static enum { T_SHOW, T_LEVEL, T_MAP, T_CATEGORIES, T_PAGE, T_END } step;
-    static const char *const names[SETTINGS_PAGES] = {"page-1", "page-2", "page-3", "page-4"};
+    static const char *const names[OPTIONS_PAGES] = {"page-1", "page-2", "page-3", "page-4", "page-5"};
     char label[64];
     switch (step) {
     case T_SHOW:   // what PauseMenu.EnterMapOptions does: the sheet slides in with the Options on it
@@ -665,7 +672,7 @@ static void tour(Cpu *c, uint64_t movie) {
         return;
     case T_PAGE:
         if (g_state != S_PAGE || !options_tour_shot(names[g_cat])) return;
-        if (g_cat + 1 < SETTINGS_PAGES) {
+        if (g_cat + 1 < OPTIONS_PAGES) {
             leave_category(c, movie);
             g_cat++;
             step = T_CATEGORIES;
@@ -700,6 +707,9 @@ static int update(Cpu *c) {
             undress_categories(c, movie);
             g_state = S_PLANK;
         }
+        break;
+    case S_PAGE:
+        if (g_shown != options_page_version(g_cat)) fill_page(c, movie);
         break;
     case S_CLOSING:
         if (!main_vis) break;
