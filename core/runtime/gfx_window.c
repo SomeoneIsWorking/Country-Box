@@ -51,6 +51,7 @@
 #include "vk.h"
 
 #define FRAMES 2
+#define ACQUIRE_WAIT_NS 4000000ull   // for a swapchain image, a quarter of a frame: a display slower than the game misses frames, the game keeps its speed
 #define MAX_IMAGES 16
 #define VSYNC_NS 1000000000ull
 #define VSYNC_HZ 60
@@ -1137,11 +1138,12 @@ static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w
         goto out;
     }
     uint32_t idx = 0;
-    VkResult r = vkAcquireNextImageKHR(c->device, g_sc, 1000000000ull, g_acquire[slot], VK_NULL_HANDLE, &idx);
+    uint64_t patience = src ? ACQUIRE_WAIT_NS : 1000000000ull;   // a screen without a game image is paced by the display
+    VkResult r = vkAcquireNextImageKHR(c->device, g_sc, patience, g_acquire[slot], VK_NULL_HANDLE, &idx);
     if (r == VK_ERROR_OUT_OF_DATE_KHR) {
         plat_atomic_xchg(&g_dirty, 1);
         if (!create_swapchain()) goto out;
-        r = vkAcquireNextImageKHR(c->device, g_sc, 1000000000ull, g_acquire[slot], VK_NULL_HANDLE, &idx);
+        r = vkAcquireNextImageKHR(c->device, g_sc, patience, g_acquire[slot], VK_NULL_HANDLE, &idx);
     }
     __atomic_store_n(&g_acq_r, r, __ATOMIC_RELAXED);
     __atomic_store_n(&g_acq_idx, idx, __ATOMIC_RELAXED);

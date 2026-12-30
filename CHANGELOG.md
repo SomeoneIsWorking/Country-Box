@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Full speed on displays below 60 Hz** — with **VSync** on **On**, both games ran slow on a 50 Hz display. Now they keep their speed
+  and the display leaves some pictures out.
+
 ## 1.0.12.6 — 2026-12-31 (SomeoneIsWorking's fork)
 
 - **Smooth on a handheld connected to a 4K television** — **AMD FSR 1** has an **Auto** choice, the default: with **Resolution**
