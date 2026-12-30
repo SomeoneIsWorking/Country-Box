@@ -11,7 +11,9 @@ updated: 2026-12-31
 
 Looked for on 2026-12-31 after a Steam Deck player's report on another port: Gaming Mode at 50 Hz slowed that game. A hidden Gamescope at
 50 Hz on the Ally: with VSync on Fast (the default) both games keep 60 frames a second and the sound has no gaps; with On,
-they fall to 49.8 and 49.7. Gaming Mode's own Vulkan layer can turn Fast into On; that layer is not on the Ally, so that case itself was not run.
+they fall to 49.8 and 49.7. The Ally lacks Gaming Mode's own Vulkan
+layer, so Returns HD was run once more with it on the PC, at 50 Hz: 58.4 frames a second with Fast in 1.0.12.6, and with the fix 58.5
+(Fast) and 58.1 (On), each over 42 seconds with the loading in them; the sound had no gaps.
 
 **Cause:** `gfx_window.c:present_image` waited up to a second for a swapchain image, and the game waits for the present.
 
