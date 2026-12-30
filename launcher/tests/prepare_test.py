@@ -70,6 +70,13 @@ def main():
               'needs and how much there is')
         code, r = run(exe, home, '--prepare', 'dkcrhd', CB_PREP_SOURCES=str(tmp / 'no-payload'), CB_TEST_TOOLS_OK=1)
         check(code == 1 and r and r['kind'] == 'payload', 'a missing build kit is named')
+        kit = tmp / 'kit-without-translator'
+        for name in ('core/recomp/gen.py', 'core/tools/build_linux.py'):
+            (kit / name).parent.mkdir(parents=True)
+            (kit / name).touch()
+        code, r = run(exe, home, '--prepare', 'dkcrhd', CB_PREP_SOURCES=str(kit), CB_TEST_TOOLS_OK=1)
+        check(code == 1 and r and r['kind'] == 'payload' and 'mp4_xlate' in r['explain'], 'a build kit without the shader '
+              'translator is refused')
         code, r = run(exe, home, '--prepare', 'dkctf')
         check(code == 1 and r is None, 'preparing without a copy is refused before anything runs')
 

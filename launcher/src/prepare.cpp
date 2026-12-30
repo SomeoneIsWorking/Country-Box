@@ -677,6 +677,18 @@ bool PrepareJob::preflight(std::string *python) {
         return false;
     }
     set_line_text("checking the build kit");
+#ifdef _WIN32
+    const char *const translator = "/build/xlate/mp4_xlate.exe";
+#else
+    const char *const translator = "/build/xlate/mp4_xlate";
+#endif
+    if (std::error_code ec; !fs::is_regular_file(payload_ + translator, ec)) {
+        outcome_.kind = "payload";
+        outcome_.headline = "The build kit has no shader translator.";
+        outcome_.explain = payload_ + translator + " is missing. Without it a game would start with a black screen.";
+        outcome_.hint = "Reinstall Country-Box.";
+        return false;
+    }
     payload_ = sync_payload(payload_, home_ + "/prep");
 #ifdef _WIN32
     // The Windows release carries its own compiler and Python (toolchain/ next to the launcher): they build the game,
