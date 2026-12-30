@@ -69,6 +69,17 @@ typedef struct {
     uint64_t manager_player_state;   // ... and that one's CPlayerState
     uint64_t player_respawn_update;   // PlayerRespawn.Update()
     uint64_t checkpoint_spawn_player;   // Checkpoint.ISC_SpawnPlayer()
+    uint64_t bonus_room_message;   // BonusRoom.ISOH_ProcessMessage(message, sender, originator)
+    uint64_t module_update;   // ScriptModule.Update()
+    uint64_t module_list_objects;   // ScriptModule.add_all_objects_to_lists()
+    uint64_t object_reinit;   // IScriptObject.ReInit()
+    uint64_t object_set_frame;   // IScriptObject.ISO_SetFrame(ref Frame)
+    uint64_t object_message;   // IScriptObject.ProcessMessage(message, sender, originator)
+    uint64_t object_component_message;   // IScriptObject.DispatchComponentMessage(msg)
+    uint32_t object_targets;   // IScriptObject.m_connection_target, then its first index and count
+    uint32_t object_handler;   // IScriptObject.m_handler
+    uint32_t object_frame;   // its place: three axes and a position
+    uint32_t object_type;   // the script object's four-letter type
     uint64_t rise_multiplayer_think;   // CPlayerModuleRiseFromTheGrave.multiplayer_post_think()
     uint64_t creature_notify_touch;   // Creature.ISOH_NotifyTouch(toucher); this group is for 1.0.0's co-op repair, 0: not needed
     uint64_t creature_can_touch_player;   // Creature.CanTouchPlayer(toucher)
@@ -128,6 +139,17 @@ static const DkcrOff dkcr_off_100 = {
     .manager_player_state = 0x78,
     .player_respawn_update = 0x27c6db0ull,
     .checkpoint_spawn_player = 0x26f0570ull,
+    .bonus_room_message = 0x2846b90ull,
+    .module_update = 0x27eee00ull,
+    .module_list_objects = 0x27ead00ull,
+    .object_reinit = 0x27586e0ull,
+    .object_set_frame = 0x274c730ull,
+    .object_message = 0x274cdd0ull,
+    .object_component_message = 0x2758480ull,
+    .object_targets = 0x68,
+    .object_handler = 0xe0,
+    .object_frame = 0x78,
+    .object_type = 0x13c,
     .rise_multiplayer_think = 0x25b2530ull,
     .fn_anchored_pos = 0x40e9740ull,
     .fn_set_anchored_pos = 0x40e9830ull,
@@ -219,6 +241,17 @@ static const DkcrOff dkcr_off_110 = {
     .manager_player_state = 0x80,
     .player_respawn_update = 0x2c55630ull,
     .checkpoint_spawn_player = 0x2b75300ull,
+    .bonus_room_message = 0x2cda310ull,
+    .module_update = 0x2c7ee20ull,
+    .module_list_objects = 0x2c7a8d0ull,
+    .object_reinit = 0x2be03d0ull,
+    .object_set_frame = 0x2bd1380ull,
+    .object_message = 0x2bd4fd0ull,
+    .object_component_message = 0x2be0160ull,
+    .object_targets = 0x58,
+    .object_handler = 0xd0,
+    .object_frame = 0x68,
+    .object_type = 0x12c,
     .rise_multiplayer_think = 0x2a39fe0ull,
     .fn_anchored_pos = 0x5052370ull,
     .fn_set_anchored_pos = 0x5052490ull,

@@ -18,3 +18,4 @@ The two games on the Switch, and upstream Country-Box 1.0.12.
 | S008 | Released packages | partial | Linux AppImage and tarball, 1.0.12.5 on 2026-12-30; no Windows package: it needs a Windows runner and this fork's Actions are off; docs/RELEASING.md | G001 |
 | S010 | Two players: Start on a second controller joins, Returns HD 1.0.0's co-op repaired | partial | joining and the repair pass their tests; two players on one enemy in 1.0.0 not seen; plans 0004, 0008 | G002 |
 | S009 | Every option takes effect at once | verified | both games pictured after each change, hidden run on the Ally, 2026-12-30; plan 0006 | G002 |
+| S011 | A lost bonus room can be entered again; infinite lives | partial | both games, three lost visits in a row in one level each; not seen on Returns HD 1.0.0 or with two players, infinite lives not seen in play; plans 0010, 0012 | G002 |

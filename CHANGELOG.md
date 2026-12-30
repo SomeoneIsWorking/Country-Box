@@ -9,6 +9,8 @@
   plays for, and changes it while playing. One player on the keyboard and one on a controller works too.
 - **Infinite lives** — a new option in **PC OPTIONS → MORE** of both games and in the launcher, off by default: losing a life does
   not lower their number, and it can be switched while playing. **Menu language** is in the launcher only now.
+- **Lost bonus rooms open again** — in both games, after a lost bonus room its entrance works again in the same try. A room that was
+  won stays shut. On by default; **Retry bonus rooms** in the launcher and the F1 menu turns it off.
 - **Player 2's controller vibrates once** when it joins.
 - **Preparing a game stops when the shader translator is missing** and names the file, instead of ending in a black screen.
 

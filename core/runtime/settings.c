@@ -96,6 +96,7 @@ static SettingRow rows[] = {
     {"controls.rumble_triggers", "MP4_RUMBLE_TRIGGERS", "controls", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"controls.stick_deadzone", "MP4_STICK_DEADZONE", "controls", ALL, RANGE(0, 50, 1, "%"), "8", NULL, NULL, NA},
     {"gameplay.infinite_lives", "MP4_INFINITE_LIVES", "gameplay", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
+    {"gameplay.bonus_retry", "MP4_BONUS_RETRY", "gameplay", ALL, CHOICE(o_on_off), "on", NULL, NULL, NA},
     {"interface.menu_language", "MP4_MENU_LANG", "interface", ALL, CHOICE(o_menu_lang), "auto", NULL, NULL, NA},
 };
 
@@ -114,6 +115,7 @@ static const UiTextId row_text[][2] = {
     {UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC},
     {UI_MENU_STICK_DEADZONE, UI_MENU_STICK_DEADZONE_DESC},
     {UI_SET_INFINITE_LIVES, UI_SET_INFINITE_LIVES_DESC},
+    {UI_SET_BONUS_RETRY, UI_SET_BONUS_RETRY_DESC},
     {UI_MENU_MENU_LANG, UI_MENU_MENU_LANG_DESC},
 };
 _Static_assert(sizeof row_text / sizeof *row_text == sizeof rows / sizeof *rows, "a row without its texts");

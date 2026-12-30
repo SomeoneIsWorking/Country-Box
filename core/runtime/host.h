@@ -340,6 +340,8 @@ void dkcr_options_init(uint64_t main_base);                // Country-Box: dkcr_
 void dkcr_options_poll(Cpu *c);                            // Country-Box: dkcr_options.c, the game's main thread each frame
 void dkcr_lives_init(uint64_t main_base);                  // Country-Box: infinite_lives.c
 void dktf_lives_init(void);
+void dkcr_bonus_rooms_init(uint64_t main_base);            // Country-Box: dkcr_bonus_rooms.c
+void dktf_bonus_rooms_init(void);                          // Country-Box: dktf_bonus_rooms.c
 void dktf_options_init(uint64_t main_base);                // Country-Box: dktf_options.c (CB_NATIVE_OPTIONS, TF)
 void dkcr_options_frame(uint64_t frame);                   // Country-Box: dkcr_options.c, every present
 int dkcr_tools_frame(uint64_t frame);                      // Country-Box: every present; 1 ends the run (warped level done)
