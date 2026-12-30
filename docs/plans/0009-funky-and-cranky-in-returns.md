@@ -27,8 +27,13 @@ Tropical Freeze, in Returns HD too.
   `staff_jnt` for the cane, a beard of three joints and `eyeglasses_jnt`.
 - The game still has the Unity calls this needs: `SceneManager.LoadSceneAsync`, `Object.Instantiate`, `DontDestroyOnLoad`, `Transform.Find`,
   and a transform's rotation and position, read and set. `SkinnedMeshRenderer.bones` is gone, so joints are found by name.
+- Rest poses (`level3`, `level11`): both are T-poses with the same joints. Cranky faces -z and Dixie +z; his shoulders are at a height of 1.22
+  and hers at 0.84; he is hunched. A level holds several copies of Dixie's model, all in the same rest pose.
 
 ## Design
+
+- One joint: with `d` hers and `d0` her rest, `c0` his rest and `y` the half turn about the up axis, all in the model's space, his rotation
+  is `y (d d0^-1) y^-1 c0`. His model is scaled to her height and turned by `y`.
 
 - Cranky stands in Dixie's place and follows Dixie's skeleton: each joint turns by what hers has turned from its rest pose; a hip points at her
   knee; the beard, glasses and cane keep their rest pose. Dixie's own meshes are hidden.
