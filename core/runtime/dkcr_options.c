@@ -351,15 +351,21 @@ static uint64_t add_button(Cpu *c, uint64_t panel, uint64_t button, const char *
     return clone;
 }
 
-// The game centres a panel's planks between its title and BACK, where four fit: more are drawn smaller.
+// The game centres a panel's planks between its title and BACK by their heights, where four fit: more are drawn smaller.
+// The panel's opening animation sets the size of the group, so each plank takes its own.
 #define PLANKS_FIT 4
 static void fit_planks(Cpu *c, uint64_t panel) {
     uint32_t n = count_of(panel);
     if (n <= PLANKS_FIT) return;
-    uint64_t group = call(c, FN_GET_PARENT, 0, tr(c, button_at(panel, 0)), 0, 0);
-    float scale[3], by = (float)PLANKS_FIT / (float)n;
-    vec_out(c, FN_LOCAL_SCALE, group, scale);
-    vec3_in(c, FN_SET_LOCAL_SCALE, group, scale[0] * by, scale[1] * by, scale[2]);
+    float by = (float)PLANKS_FIT / (float)n;
+    for (uint32_t i = 0; i < n; i++) {
+        uint64_t plank = tr(c, button_at(panel, i));
+        float scale[3], size[3];
+        vec_out(c, FN_LOCAL_SCALE, plank, scale);
+        vec_out(c, FN_SIZE_DELTA, plank, size);
+        vec3_in(c, FN_SET_LOCAL_SCALE, plank, scale[0] * by, scale[1] * by, scale[2]);
+        vec2_in(c, FN_SET_SIZE_DELTA, plank, size[0], size[1] * by);
+    }
 }
 
 // A clone of a whole panel beside it, initialized as the game initializes its own.
