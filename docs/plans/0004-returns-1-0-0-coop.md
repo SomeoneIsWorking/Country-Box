@@ -17,8 +17,7 @@ first quarter second after its death. The rest of the contact code is the same i
 ## Design
 
 - `core/runtime/dkcr_coop.c` does the same from hooks, on 1.0.0 only.
-- `controls.two_players` ("Two players", off by default) lets a second controller join, at once. It was only the variable
-  `MP4_COOP` before.
+- A second controller joins by itself (plan 0008).
 - PC OPTIONS works on 1.0.0: its two missing offsets are in `dkcr_offsets.h`. 1.0.0 stays at 1920x1080 (plan 0003).
 
 ## Progress

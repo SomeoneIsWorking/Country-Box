@@ -16,5 +16,5 @@ The two games on the Switch, and upstream Country-Box 1.0.12.
 | S006 | Each game starts from its own entry in the player's launcher | partial | the Ally: issue 0002; `--returns`, `--freeze` or `--title GAME` | G001 |
 | S007 | Resolution follows the window (Auto) | partial | both games draw at the window's size, up to 4K, changed live; dragging a running game's window not yet seen, Returns HD 1.0.0 stays at 1080p; plan 0003 | G002 |
 | S008 | Released packages | partial | Linux AppImage and tarball, 1.0.12.5 on 2026-12-30; no Windows package: it needs a Windows runner and this fork's Actions are off; docs/RELEASING.md | G001 |
-| S010 | Two players, with Returns HD 1.0.0's co-op repaired | partial | "Two players" option in both games; the repair passes its test and runs in 1.0.0, two players on one enemy not seen; plan 0004 | G002 |
+| S010 | Two players: a second controller joins by itself, Returns HD 1.0.0's co-op repaired | partial | joining and the repair pass their tests; two players on one enemy in 1.0.0 not seen; plans 0004, 0008 | G002 |
 | S009 | Every option takes effect at once | verified | both games pictured after each change, hidden run on the Ally, 2026-12-30; plan 0006 | G002 |
