@@ -410,6 +410,7 @@ void dktf_tools_init(void) {
     if (rt_program_id() != TF_PROGRAM_ID || !dktf_off_or_null()) return;
     for (int k = 0; k < ldr_count(); k++)   // the PC settings in the game's Options screen (dktf_options.c)
         if (!strcmp(ldr_module(k)->name, "main")) dktf_options_init(ldr_module(k)->base);
+    dktf_lives_init();
     for (int k = 0; k < ldr_count(); k++)   // MP4_ASPECT=native: the panel's shape (dktf_aspect.c)
         if (!strcmp(ldr_module(k)->name, "main")) dktf_aspect_init(ldr_module(k)->base);
 #ifdef _WIN32

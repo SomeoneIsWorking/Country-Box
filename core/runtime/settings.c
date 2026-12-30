@@ -95,6 +95,7 @@ static SettingRow rows[] = {
     {"controls.rumble_strength", "MP4_RUMBLE_STRENGTH", "controls", ALL, RANGE(0, 300, 10, "%"), "130", NULL, NULL, NA},
     {"controls.rumble_triggers", "MP4_RUMBLE_TRIGGERS", "controls", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"controls.stick_deadzone", "MP4_STICK_DEADZONE", "controls", ALL, RANGE(0, 50, 1, "%"), "8", NULL, NULL, NA},
+    {"gameplay.infinite_lives", "MP4_INFINITE_LIVES", "gameplay", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"interface.menu_language", "MP4_MENU_LANG", "interface", ALL, CHOICE(o_menu_lang), "auto", NULL, NULL, NA},
 };
 
@@ -112,6 +113,7 @@ static const UiTextId row_text[][2] = {
     {UI_MENU_RUMBLE_STRENGTH, UI_MENU_RUMBLE_STRENGTH_DESC},
     {UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC},
     {UI_MENU_STICK_DEADZONE, UI_MENU_STICK_DEADZONE_DESC},
+    {UI_SET_INFINITE_LIVES, UI_SET_INFINITE_LIVES_DESC},
     {UI_MENU_MENU_LANG, UI_MENU_MENU_LANG_DESC},
 };
 _Static_assert(sizeof row_text / sizeof *row_text == sizeof rows / sizeof *rows, "a row without its texts");
@@ -146,7 +148,7 @@ const char *settings_short_value(const SettingRow *r, const SettingOption *o) {
 
 static const struct { const char *id; UiTextId label; } groups[] = {
     {"video", UI_SET_GROUP_VIDEO}, {"sound", UI_SET_GROUP_SOUND}, {"controls", UI_SET_GROUP_CONTROLS},
-    {"interface", UI_SET_GROUP_INTERFACE},
+    {"gameplay", UI_SET_GROUP_GAMEPLAY}, {"interface", UI_SET_GROUP_INTERFACE},
 };
 
 // ---- the game and the machine, once

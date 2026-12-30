@@ -338,6 +338,8 @@ void dkcr_screen_follow(void);                             // at every present
 void dkcr_window_image_size(Cpu *c, uint32_t *w, uint32_t *h);   // in nvnTextureBuilderSetSize2D
 void dkcr_options_init(uint64_t main_base);                // Country-Box: dkcr_options.c (CB_NATIVE_OPTIONS)
 void dkcr_options_poll(Cpu *c);                            // Country-Box: dkcr_options.c, the game's main thread each frame
+void dkcr_lives_init(uint64_t main_base);                  // Country-Box: infinite_lives.c
+void dktf_lives_init(void);
 void dktf_options_init(uint64_t main_base);                // Country-Box: dktf_options.c (CB_NATIVE_OPTIONS, TF)
 void dkcr_options_frame(uint64_t frame);                   // Country-Box: dkcr_options.c, every present
 int dkcr_tools_frame(uint64_t frame);                      // Country-Box: every present; 1 ends the run (warped level done)

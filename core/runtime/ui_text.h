@@ -135,7 +135,8 @@ typedef enum {
     UI_SET_VSYNC, UI_SET_VSYNC_DESC, UI_SET_VSYNC_MAILBOX, UI_SET_VSYNC_FIFO, UI_SET_VSYNC_OFF,
     UI_SET_NA_EXCLUSIVE,      // why exclusive fullscreen cannot be chosen
     UI_SET_NA_NATIVE_ASPECT,  // why the native 16:10 picture is not offered in this game yet
-    UI_MENU_LAST_ID = UI_SET_NA_NATIVE_ASPECT,
+    UI_SET_GROUP_GAMEPLAY, UI_SET_INFINITE_LIVES, UI_SET_INFINITE_LIVES_DESC,
+    UI_MENU_LAST_ID = UI_SET_INFINITE_LIVES_DESC,
     UI_TEXT_COUNT
 } UiTextId;
 

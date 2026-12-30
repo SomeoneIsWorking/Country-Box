@@ -29,7 +29,7 @@ typedef struct {
 typedef struct SettingRow {
     const char *key;            // public, stable: "<group>.<name>"
     const char *cfg;            // the cfg key it stores into, MP4_ prefixed
-    const char *group;          // "video", "sound", "controls", "interface"
+    const char *group;          // "video", "sound", "controls", "gameplay", "interface"
     unsigned games;             // SETTINGS_GAME_* mask
     SettingKind kind;
     UiTextId label, desc;

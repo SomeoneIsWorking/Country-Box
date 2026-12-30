@@ -12,7 +12,7 @@ static const struct { const char *title, *keys[OPTIONS_ROWS]; } pages[OPTIONS_PA
     {"GRAPHICS", {"video.render_resolution", "video.upscaler", "video.sharpness", "video.aspect"}},
     {"CONTROLS", {"controls.pad_layout", "controls.button_pictures", "controls.rumble_strength", "controls.rumble_triggers"}},
     {"DEVICES", {NULL}},
-    {"MORE", {"video.anisotropy", "sound.volume", "controls.stick_deadzone", "interface.menu_language"}},
+    {"MORE", {"video.anisotropy", "sound.volume", "controls.stick_deadzone", "gameplay.infinite_lives"}},
 };
 
 static int is_devices(int page) { return !pages[page].keys[0]; }

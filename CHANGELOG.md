@@ -7,6 +7,8 @@
   ran at 45 frames a second on a ROG Ally. A size or quality picked by hand stays exact.
 - **A devices page** — **Options → PC OPTIONS → DEVICES** in both games lists the keyboard and each controller with the player it
   plays for, and changes it while playing. One player on the keyboard and one on a controller works too.
+- **Infinite lives** — a new option in **PC OPTIONS → MORE** of both games and in the launcher, off by default: losing a life does
+  not lower their number, and it can be switched while playing. **Menu language** is in the launcher only now.
 - **Player 2's controller vibrates once** when it joins.
 
 ## 1.0.12.5 — 2026-12-30 (SomeoneIsWorking's fork)

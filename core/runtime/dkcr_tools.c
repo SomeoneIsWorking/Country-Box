@@ -255,6 +255,7 @@ void dkcr_tools_init(void) {
     if (rt_program_id() != 0x01009D901BC56000ull || !dkcr_off_or_null()) return;
     dkcr_screen_init(g_main);
     dkcr_coop_init(g_main);
+    dkcr_lives_init(g_main);
     const char *w = getenv("CB_WARP");
     if (w && *w) {
         g_warp = w;

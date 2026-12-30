@@ -542,6 +542,7 @@ static void tab_controls(float scale) {
 
 static void tab_menu(float scale) {
     opt_begin("##menu", scale);
+    model_rows("gameplay");
     model_rows("interface");
     opt_end();
 }

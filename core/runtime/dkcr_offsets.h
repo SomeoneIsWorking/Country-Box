@@ -64,6 +64,12 @@ typedef struct {
     uint64_t off_describe_surface;   // the screen manager's (this, format, int w, int h, ...): describes a surface
     uint64_t ret_window_surface;   // its return address for the window's images
     uint64_t ret_window_image[3];   // return addresses of nvnTextureBuilderSetSize2D for the window's images
+    uint64_t script_globals_class;   // Il2CppClass *dk3ds.Globals, whose statics lead to the player's items
+    uint64_t globals_state_manager;   // ... its static field that holds the state manager
+    uint64_t manager_player_state;   // ... and that one's CPlayerState
+    uint64_t player_respawn_update;   // PlayerRespawn.Update()
+    uint64_t checkpoint_spawn_player;   // Checkpoint.ISC_SpawnPlayer()
+    uint64_t rise_multiplayer_think;   // CPlayerModuleRiseFromTheGrave.multiplayer_post_think()
     uint64_t creature_notify_touch;   // Creature.ISOH_NotifyTouch(toucher); this group is for 1.0.0's co-op repair, 0: not needed
     uint64_t creature_can_touch_player;   // Creature.CanTouchPlayer(toucher)
     uint64_t creature_resolve_contact;   // Creature.ResolveContact(obj, ref scrd, int msg)
@@ -117,6 +123,12 @@ static const DkcrOff dkcr_off_100 = {
     .fn_local_pos = 0x40eabe0ull,
     .fn_local_scale = 0x40ebad0ull,
     .fn_set_local_scale = 0x40ebbc0ull,
+    .script_globals_class = 0x53878e8ull,
+    .globals_state_manager = 0xa48,
+    .manager_player_state = 0x78,
+    .player_respawn_update = 0x27c6db0ull,
+    .checkpoint_spawn_player = 0x26f0570ull,
+    .rise_multiplayer_think = 0x25b2530ull,
     .fn_anchored_pos = 0x40e9740ull,
     .fn_set_anchored_pos = 0x40e9830ull,
     .fn_size_delta = 0x40e9920ull,
@@ -202,6 +214,12 @@ static const DkcrOff dkcr_off_110 = {
     .fn_local_pos = 0x5053db0ull,
     .fn_local_scale = 0x5054f20ull,
     .fn_set_local_scale = 0x5055050ull,
+    .script_globals_class = 0x695b2c0ull,
+    .globals_state_manager = 0xa68,
+    .manager_player_state = 0x80,
+    .player_respawn_update = 0x2c55630ull,
+    .checkpoint_spawn_player = 0x2b75300ull,
+    .rise_multiplayer_think = 0x2a39fe0ull,
     .fn_anchored_pos = 0x5052370ull,
     .fn_set_anchored_pos = 0x5052490ull,
     .fn_size_delta = 0x50525c0ull,
