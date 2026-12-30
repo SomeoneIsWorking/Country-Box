@@ -7,6 +7,7 @@
 #include <zlib.h>
 
 #include "button_pictures_art.h"
+#include "cfg.h"
 #include "host.h"
 #include "input.h"
 #include "input_map.h"
@@ -198,7 +199,7 @@ const ButtonTexture *button_pictures_find(uint32_t w, uint32_t h, const uint8_t 
 }
 
 // ---- which picture each place shows
-static int8_t g_art[P_COUNT];   // -1: the game's own
+static int8_t g_art[P_COUNT];   // set * ART_COUNT + ART_*; -1: the game's own
 static uint32_t g_gen = 1;
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -213,20 +214,28 @@ static int art_of_pad(int pad) {
     return pad > PAD_NONE && pad < PAD_COUNT ? art[pad] - 1 : -1;
 }
 
+static int set_wanted(int connected) {
+    const char *choice = cfg_value("MP4_BUTTON_PICTURES");
+    if (!strcmp(choice, "xbox")) return ART_XBOX;
+    if (!strcmp(choice, "playstation")) return ART_PLAYSTATION;
+    int label = connected && strcmp(choice, "nintendo") ? input_pad_label(PAD_SOUTH) : PAD_LABEL_NONE;
+    return label == PAD_LABEL_A ? ART_XBOX : label == PAD_LABEL_CROSS ? ART_PLAYSTATION : -1;
+}
+
 static void pick(int8_t art[P_COUNT]) {
     static const int8_t fixed[P_COUNT - ACTION_COUNT] = {ART_DPAD, ART_STICK, ART_STICK_L, ART_STICK_R,
                                                          ART_LS_DOWN, ART_LS_UP, ART_LS_LEFT, ART_LS_RIGHT};
-    const char *e = getenv("CB_BUTTON_PICTURES");
-    int forced = e && !strcmp(e, "xbox"), layout = input_pad_layout();
-    int xbox = forced || (!(e && !strcmp(e, "game")) && layout >= 0 && input_pad_label(PAD_SOUTH) == PAD_LABEL_A);
+    int layout = input_pad_layout(), set = set_wanted(layout >= 0);
     memset(art, -1, P_COUNT);
-    if (!xbox) return;
+    if (set < 0) return;
     if (layout < 0) layout = PAD_LAYOUT_XBOX;
     for (int a = 0; a < B_SL_LEFT; a++) {
         uint8_t pads[INPUT_PAD_BINDING_MAX];
         if (input_map_pads_of(&input_map, a, layout, pads, INPUT_PAD_BINDING_MAX) > 0) art[a] = (int8_t)art_of_pad(pads[0]);
     }
     memcpy(art + ACTION_COUNT, fixed, sizeof fixed);
+    for (int i = 0; i < P_COUNT; i++)
+        if (art[i] >= 0) art[i] = (int8_t)(art[i] + set * ART_COUNT);
 }
 
 void button_pictures_follow(void) {
@@ -235,7 +244,7 @@ void button_pictures_follow(void) {
     pthread_mutex_lock(&g_lock);
     static int known;
     if (!known || memcmp(art, g_art, sizeof art)) {
-        rt_log("button pictures: %s", art[P_DPAD] < 0 ? "the game's" : "Xbox");
+        rt_log("button pictures: %s", art[P_DPAD] < 0 ? "the game's" : art[P_DPAD] < ART_COUNT ? "Xbox" : "PlayStation");
         memcpy(g_art, art, sizeof art);
         known = 1;
         __atomic_add_fetch(&g_gen, 1, __ATOMIC_RELEASE);
@@ -248,12 +257,12 @@ uint32_t button_pictures_gen(void) { return __atomic_load_n(&g_gen, __ATOMIC_ACQ
 // ---- drawing
 static const uint8_t *art_pixels(int a) {
     static uint8_t *all;
-    static size_t start[ART_COUNT];
+    static size_t start[ART_SETS * ART_COUNT];
     if (!all) {   // under g_lock
         uLongf n = ART_BYTES;
         all = malloc(ART_BYTES);
         if (!all || uncompress(all, &n, art_packed, sizeof art_packed) != Z_OK || n != ART_BYTES) rt_fatal("button pictures: bad art");
-        for (int i = 1; i < ART_COUNT; i++) start[i] = start[i - 1] + (size_t)art_size[i - 1].w * art_size[i - 1].h * 4;
+        for (int i = 1; i < ART_SETS * ART_COUNT; i++) start[i] = start[i - 1] + (size_t)art_size[i - 1].w * art_size[i - 1].h * 4;
     }
     return all + start[a];
 }

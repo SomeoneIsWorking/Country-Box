@@ -32,6 +32,6 @@
   or changed its memory pools since the save, which can happen after a level change. Sound may skip for a moment
   after a load. Not tested yet on the Steam Deck. Feedback is needed to polish them: report what failed, with the
   game and level, in [#3](https://github.com/zWalt01/Country-Box/issues/3) or a new issue.
-- **Only Xbox-style pads get their own button pictures.** With a PlayStation or Nintendo pad, or a keyboard, both games show
-  the Switch's.
+- **A keyboard gets the Switch's button pictures**, unless another set is chosen (**Button icons**). With Steam Input every
+  controller looks like an Xbox one, so PlayStation has to be chosen there.
 - **Returns HD 1.0.0 draws 1920x1080 only.** The Resolution setting needs the game's 1.1.0 update.

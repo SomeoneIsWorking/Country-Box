@@ -41,7 +41,9 @@
 # volume = 100
 
 [input]
-# Button prompts and layout: auto (from the controller), nintendo or xbox.
+# Button layout: auto (from the controller), nintendo or xbox.
 # pad_layout = auto
+# Buttons shown in the game: auto (from the controller), xbox, playstation or nintendo.
+# button_pictures = auto
 # Rumble strength in percent, and off with 0.
 # rumble_strength = 80

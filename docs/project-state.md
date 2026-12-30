@@ -12,7 +12,7 @@ The two games on the Switch, and upstream Country-Box 1.0.12.
 | S002 | One settings model for the launcher and the game | verified | `core/runtime/settings.c`; the launcher uses `--settings-dump` and `--settings-set` | G002 |
 | S003 | Options inside Returns HD's own Options menu | partial | on by default, every option; 1.1.0 only; new pages not yet used with a real controller; plan 0001 | G002 |
 | S004 | Options inside Tropical Freeze's own Options menu | partial | on by default, every option; new pages not yet used with a real controller; plan 0001, issue 0005 | G002 |
-| S005 | Button pictures of the controller in hand | partial | Xbox pictures in both games; other pads keep the Switch's, `port-assets` has no set for them; plan 0001 | G002 |
+| S005 | Button pictures of the controller in hand | partial | Xbox and PlayStation pictures in both games, automatic or chosen; not yet seen with a real controller, none for a keyboard; plan 0001 | G002 |
 | S006 | Each game starts from its own entry in the player's launcher | partial | the Ally: issue 0002; `--returns`, `--freeze` or `--title GAME` | G001 |
 | S007 | Resolution follows the window (Auto) | partial | both games draw at the window's size, up to 4K, changed live; resizing the window not yet seen, Returns HD 1.0.0 stays at 1080p; plan 0003 | G002 |
 | S008 | Released packages | partial | Linux AppImage and tarball, 1.0.12.3 on 2026-12-30; no Windows package: it needs a Windows runner and this fork's Actions are off; docs/RELEASING.md | G001 |

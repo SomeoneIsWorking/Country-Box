@@ -76,7 +76,7 @@ These rows are copied from fe3h-pc-recomp's `THIRD_PARTY_NOTICES.md` at `47ef991
 
 | Component | Source | License | How it is used |
 |---|---|---|---|
-| port-assets, `gamepad-xbox360` | https://github.com/SomeoneIsWorking/port-assets | MIT, Copyright (c) 2026 Barış Hamil | drawn into `runtime/button_pictures_art.h` by `tools/draw_button_pictures.py`; shown in the games' prompts with an Xbox pad |
+| port-assets, `gamepad-xbox360` and `gamepad-playstation` | https://github.com/SomeoneIsWorking/port-assets | MIT, Copyright (c) 2026 Barış Hamil | drawn into `runtime/button_pictures_art.h` by `tools/draw_button_pictures.py`; shown in the games' prompts with an Xbox or PlayStation pad |
 
 ## Compiler runtime in a source build
 

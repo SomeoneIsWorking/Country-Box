@@ -47,6 +47,7 @@ static const struct { const char *name, *key, *value; } k_changes[] = {
     {"live-5-native", "MP4_ASPECT", "native"},           {"live-6-fit", "MP4_ASPECT", "fit"},
     {"live-7-performance", "MP4_UPSCALER", "fsr_performance"}, {"live-8-fsr", "MP4_UPSCALER", "fsr"},
     {"live-9-window", "MP4_WINDOW_SIZE", "1366x768"},    {"live-a-aniso", "MP4_ANISOTROPY", "16"},
+    {"live-b-xbox", "MP4_BUTTON_PICTURES", "xbox"},       {"live-c-playstation", "MP4_BUTTON_PICTURES", "playstation"},
 };
 #define CHANGES (int)(sizeof k_changes / sizeof k_changes[0])
 #define SETTLE 60   // presents a change gets to show itself

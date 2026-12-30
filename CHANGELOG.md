@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **PlayStation button pictures** — both games show a PlayStation pad's own buttons, as they do for an Xbox one.
+- **Button icons** — a new option in PC OPTIONS, CONTROLS picks the pictures by hand: Auto, Xbox, PlayStation or Nintendo. With
+  Steam Input every pad looks like an Xbox one, so PlayStation has to be chosen there. **Stick deadzone** moved to MORE.
+
 ## 1.0.12.3 — 2026-12-30 (SomeoneIsWorking's fork)
 
 - **The resolution follows the window** — **Resolution** is **Auto** by default: the picture has the window's size and

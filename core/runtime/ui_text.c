@@ -193,6 +193,9 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_SET_VSYNC_DESC] = "How finished frames reach the screen. Fast: no tearing, the newest frame "
                           "shown. On: no tearing, frames queued. Off: frames shown at once, may tear.",
     [UI_SET_VSYNC_MAILBOX] = "Fast", [UI_SET_VSYNC_FIFO] = "On", [UI_SET_VSYNC_OFF] = "Off",
+    [UI_SET_PICTURES] = "Button icons", [UI_SET_PICTURES_PLAYSTATION] = "PlayStation",
+    [UI_SET_PICTURES_DESC] = "The buttons shown in the game. Auto shows those of the connected controller. With Steam Input every "
+                             "controller looks like an Xbox one, so PlayStation has to be chosen here.",
     [UI_SET_NA_EXCLUSIVE] = "Wayland and gamescope give a game no exclusive mode; borderless fullscreen is as fast there.",
     [UI_SET_NA_NATIVE_ASPECT] = "Not available yet in this game: the game draws 16:9 only (a patch of its camera and "
                                 "picture size is needed).",
@@ -371,6 +374,9 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_SET_VSYNC_DESC] = "Как готовые кадры попадают на экран. Быстрая: без разрывов, показывается "
                           "новейший кадр. Вкл.: без разрывов, кадры в очереди. Выкл.: кадры сразу, возможны разрывы.",
     [UI_SET_VSYNC_MAILBOX] = "Быстрая", [UI_SET_VSYNC_FIFO] = "Вкл.", [UI_SET_VSYNC_OFF] = "Выкл.",
+    [UI_SET_PICTURES] = "Значки кнопок", [UI_SET_PICTURES_PLAYSTATION] = "PlayStation",
+    [UI_SET_PICTURES_DESC] = "Какие кнопки показывает игра. Авто: кнопки подключённого контроллера. Через Steam Input любой "
+                             "контроллер выглядит как Xbox, поэтому PlayStation нужно выбрать здесь.",
     [UI_SET_NA_EXCLUSIVE] = "Wayland и gamescope не дают игре эксклюзивного режима; без рамки там так же быстро.",
     [UI_SET_NA_NATIVE_ASPECT] = "Пока недоступно в этой игре: игра рисует только 16:9 (нужен патч её камеры и размера "
                                 "картинки).",
