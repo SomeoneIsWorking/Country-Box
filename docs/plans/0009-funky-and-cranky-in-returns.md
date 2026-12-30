@@ -33,7 +33,8 @@ Tropical Freeze, in Returns HD too.
 - Cranky stands in Dixie's place and follows Dixie's skeleton: each joint turns by what hers has turned from its rest pose; a hip points at her
   knee; the beard, glasses and cane keep their rest pose. Dixie's own meshes are hidden.
 
-- Cranky needs no Tropical Freeze copy: his shop model is kept after the shop's scene is loaded and moves with the second Kong's
+- Cranky needs no Tropical Freeze copy: `level3`, his shop's scene, is the world map, which is open before every level. His model is
+  cloned there and kept (`DontDestroyOnLoad`), so no extra scene is loaded. It moves with the second Kong's
   skeleton, bone by bone from the difference to each rest pose; the pogo module is his move.
 - Funky's model comes from the player's own Tropical Freeze copy, read at start. Without that copy he is not offered.
 - Nothing of either game is shipped.
@@ -41,5 +42,4 @@ Tropical Freeze, in Returns HD too.
 ## To find out
 
 - What the pogo module needs from the player's data.
-- Whether the shop's scene can be loaded beside a level without its scripts taking over.
 - Funky's second jump, glide and surfboard that stands on spikes.
