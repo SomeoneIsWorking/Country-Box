@@ -196,6 +196,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_SET_PICTURES] = "Button icons", [UI_SET_PICTURES_PLAYSTATION] = "PlayStation",
     [UI_SET_PICTURES_DESC] = "The buttons shown in the game. Auto shows those of the connected controller. With Steam Input every "
                              "controller looks like an Xbox one, so PlayStation has to be chosen here.",
+    [UI_SET_COOP] = "Two players",
+    [UI_SET_COOP_DESC] = "The second controller joins as player 2. Off, only the first one plays, also when more are connected.",
     [UI_SET_NA_EXCLUSIVE] = "Wayland and gamescope give a game no exclusive mode; borderless fullscreen is as fast there.",
     [UI_SET_NA_NATIVE_ASPECT] = "Not available yet in this game: the game draws 16:9 only (a patch of its camera and "
                                 "picture size is needed).",
@@ -377,6 +379,8 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_SET_PICTURES] = "Значки кнопок", [UI_SET_PICTURES_PLAYSTATION] = "PlayStation",
     [UI_SET_PICTURES_DESC] = "Какие кнопки показывает игра. Авто: кнопки подключённого контроллера. Через Steam Input любой "
                              "контроллер выглядит как Xbox, поэтому PlayStation нужно выбрать здесь.",
+    [UI_SET_COOP] = "Два игрока",
+    [UI_SET_COOP_DESC] = "Второй контроллер подключается как игрок 2. Если выключено, играет только первый, даже когда подключены другие.",
     [UI_SET_NA_EXCLUSIVE] = "Wayland и gamescope не дают игре эксклюзивного режима; без рамки там так же быстро.",
     [UI_SET_NA_NATIVE_ASPECT] = "Пока недоступно в этой игре: игра рисует только 16:9 (нужен патч её камеры и размера "
                                 "картинки).",

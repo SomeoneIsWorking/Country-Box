@@ -28,7 +28,7 @@ typedef struct {
     uint64_t fn_local_scale;   // Transform.get_localScale_Injected(out Vector3)
     uint64_t fn_anchored_pos;   // RectTransform.get_anchoredPosition_Injected(out Vector2)
     uint64_t fn_set_anchored_pos;   // RectTransform.set_anchoredPosition_Injected(ref Vector2)
-    uint64_t fn_size_delta;   // RectTransform.get_sizeDelta_Injected(out Vector2); 0: not looked up for this version
+    uint64_t fn_size_delta;   // RectTransform.get_sizeDelta_Injected(out Vector2)
     uint64_t fn_set_size_delta;   // RectTransform.set_sizeDelta_Injected(ref Vector2)
     uint64_t fn_in_children;   // Component.GetComponentInChildren(Type, bool includeInactive)
     uint64_t fn_type_from_handle;   // Type.GetTypeFromHandle(RuntimeTypeHandle)
@@ -61,6 +61,17 @@ typedef struct {
     uint64_t off_describe_surface;   // the screen manager's (this, format, int w, int h, ...): describes a surface
     uint64_t ret_window_surface;   // its return address for the window's images
     uint64_t ret_window_image[3];   // return addresses of nvnTextureBuilderSetSize2D for the window's images
+    uint64_t creature_notify_touch;   // Creature.ISOH_NotifyTouch(toucher); this group is for 1.0.0's co-op repair, 0: not needed
+    uint64_t creature_can_touch_player;   // Creature.CanTouchPlayer(toucher)
+    uint64_t creature_resolve_contact;   // Creature.ResolveContact(obj, ref scrd, int msg)
+    uint64_t creature_cr_resolve_contact;   // Creature.cr_ResolveContact(out dst, obj, ref scrd, int msg, out z)
+    uint64_t creature_process_contact;   // Creature.ProcessContact(ref result, z)
+    uint64_t creature_process_contact_ret;   // its return address in ResolveContact
+    uint64_t creature_init_common;   // Creature.InitCommon()
+    uint32_t creature_killed_by;   // Creature.mKilledByActor
+    uint32_t creature_alive;   // Creature.mAlive (byte)
+    uint32_t creature_remove_timer;   // Creature.mPostDeathCollisionRemoveTimer (float)
+    uint32_t object_player;   // the script object's player interface, null for anything else
     uint64_t fn_array_new;   // Array.CreateInstance(Type, int)
     uint64_t fn_array_copy;   // Array.Copy(Array, Array, int)
     uint64_t gc_barrier_on;
@@ -104,6 +115,8 @@ static const DkcrOff dkcr_off_100 = {
     .fn_local_scale = 0x40ebad0ull,
     .fn_anchored_pos = 0x40e9740ull,
     .fn_set_anchored_pos = 0x40e9830ull,
+    .fn_size_delta = 0x40e9920ull,
+    .fn_set_size_delta = 0x40e9a10ull,
     .fn_in_children = 0x40d2a80ull,
     .fn_type_from_handle = 0x3d1bf80ull,
     .fn_alloc_string = 0x3b79090ull,
@@ -130,6 +143,17 @@ static const DkcrOff dkcr_off_100 = {
     .fn_nav_current = 0x1ded6f0ull,
     .off_opt_act_controls = 0x29504e0ull,
     .off_opt_act_pairing = 0x2950720ull,
+    .creature_notify_touch = 0x203a8a0ull,
+    .creature_can_touch_player = 0x2001d50ull,
+    .creature_resolve_contact = 0x2006490ull,
+    .creature_cr_resolve_contact = 0x20059d0ull,
+    .creature_process_contact = 0x20067a0ull,
+    .creature_process_contact_ret = 0x2006780ull,
+    .creature_init_common = 0x2017b30ull,
+    .creature_killed_by = 0xf0,
+    .creature_alive = 0x11d,
+    .creature_remove_timer = 0x230,
+    .object_player = 0x1e0,
     .fn_array_new = 0x3d33560ull,
     .fn_array_copy = 0x3d335f0ull,
     .gc_barrier_on = 0x570e4f0ull,

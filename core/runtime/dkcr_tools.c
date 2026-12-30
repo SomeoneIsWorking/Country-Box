@@ -254,6 +254,7 @@ void dkcr_tools_init(void) {
     // Every hook below is at a Returns HD address: another game (Tropical Freeze shares CB_LAUNCH_MODE) gets none.
     if (rt_program_id() != 0x01009D901BC56000ull || !dkcr_off_or_null()) return;
     dkcr_screen_init(g_main);
+    dkcr_coop_init(g_main);
     const char *w = getenv("CB_WARP");
     if (w && *w) {
         g_warp = w;

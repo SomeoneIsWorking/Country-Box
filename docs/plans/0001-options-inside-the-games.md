@@ -1,7 +1,7 @@
 ---
 id: 0001
 title: The port's options inside both games' own menus
-status: in-progress
+status: done
 created: 2026-12-29
 ---
 
@@ -39,7 +39,7 @@ game's Options screen, which opens pages cloned from the game's own.
 - Tropical Freeze: four planks in a level, six on the map with room above BACK, and the four pages.
 - The title's logo behind Returns HD's pictures belongs to the tour only: a player opens Options from the Start Game
   screen or the pause menu, where the logo is gone.
-- Not seen yet: Returns HD's new pages opened with a real controller.
+- Open for the user's look, kept in the state table (S003, S004, S005): both games' pages with a real controller.
 
 ## Progress
 
@@ -51,5 +51,6 @@ game's Options screen, which opens pages cloned from the game's own.
   connected pad), Xbox, PlayStation or Nintendo (the games' own) and changes them at once. Seen in both games, hidden run,
   2026-12-30. The few pictures with no counterpart (SL, SR, the wiggled stick, the "/" and "+" between two buttons) stay the
   games' own, as do all of them with a keyboard.
-- [ ] The pages and the button pictures seen by the user with a real controller
+- [x] The right set for each pad: Xbox 360, Xbox Series and Steam Input pads get Xbox, DualShock 4 and DualSense PlayStation, a
+  Switch Pro pad the games' own (SDL's own test pads inside one program, 2026-12-30)
 - [x] Released as 1.0.12.2 and, with the button pictures, 1.0.12.3 and 1.0.12.4 on 2026-12-30; installed on the PC and the Ally

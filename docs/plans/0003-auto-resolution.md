@@ -1,7 +1,7 @@
 ---
 id: 0003
 title: The resolution is Auto by default and follows the window
-status: in-progress
+status: done
 created: 2026-12-29
 ---
 
@@ -25,12 +25,13 @@ A rule for all ports, passed on by the coordinator on 2026-12-29 (`game-port-str
 - Tropical Freeze (`dktf_aspect.c`): its size getters answer with that size and its graphics are told to make their targets
   again, as for 16:10.
 - Returns HD 1.1.0 (`dkcr_screen.c`): Unity's screen manager asks for its size again when the performance-mode message is
-  pushed; the function that sets it is kept from cutting the size to 1920x1080, and the window's three images and the game's own description of them are made at
-  3840x2160 at start (about 100 MB of video memory). 1.0.0 stays at 1920x1080.
+  pushed; the function that sets it is kept from cutting the size to 1920x1080. The window's three images,
+  and the game's own description of them, are made at 3840x2160 at start (about 100 MB of video memory). 1.0.0 stays at 1920x1080.
 
 ## Progress
 
 - [x] How each game takes another size at start, and while it runs
 - [x] Auto in both games, FSR with a quality choice: both pictured at 1280x720, 2560x1440, 3840x2160, Auto and FSR
   Performance, changed while running (hidden run on the Ally, 2026-12-30)
-- [ ] A window that is resized while the game runs: not seen, a hidden run's screen keeps its size
+- [x] A window that is resized: the size follows a real hidden window once it rests, and the game is told
+  (`core/tests/runtime_checks.py size`, 2026-12-30). Dragging the window of a running game is left for the user's look (S007).

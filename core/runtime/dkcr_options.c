@@ -818,10 +818,6 @@ void dkcr_options_init(uint64_t main_base) {
         rt_log("options: Returns HD version %d has no offset table; the native options screen is off", rt_game_version);
         return;
     }
-    if (!FN_SET_SIZE_DELTA) {   // 1.0.0: without it a row has no room for its words
-        rt_log("options: PC OPTIONS in the game's menu needs the game's 1.1.0 update");
-        return;
-    }
     g_main = main_base;
     rt_entry_hook_set(g_main + OFF_OPT_INITIALIZE, hook_initialize, NULL);
     if (g_mode == 2) {

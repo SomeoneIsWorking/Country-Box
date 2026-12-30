@@ -92,6 +92,7 @@ static SettingRow rows[] = {
     {"sound.volume", "MP4_VOLUME", "sound", ALL, RANGE(0, 100, 5, "%"), "100", NULL, NULL, NA},
     {"controls.pad_layout", "MP4_PAD_LAYOUT", "controls", ALL, CHOICE(o_pad_layout), "auto", NULL, NULL, NA},
     {"controls.button_pictures", "MP4_BUTTON_PICTURES", "controls", ALL, CHOICE(o_button_pictures), "auto", NULL, NULL, NA},
+    {"controls.two_players", "MP4_COOP", "controls", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"controls.rumble_strength", "MP4_RUMBLE_STRENGTH", "controls", ALL, RANGE(0, 300, 10, "%"), "130", NULL, NULL, NA},
     {"controls.rumble_triggers", "MP4_RUMBLE_TRIGGERS", "controls", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"controls.stick_deadzone", "MP4_STICK_DEADZONE", "controls", ALL, RANGE(0, 50, 1, "%"), "8", NULL, NULL, NA},
@@ -109,6 +110,7 @@ static const UiTextId row_text[][2] = {
     {UI_MENU_PERF_OVERLAY, UI_MENU_PERF_OVERLAY_DESC},
     {UI_MENU_VOLUME, UI_MENU_VOLUME_DESC},
     {UI_MENU_PAD_LAYOUT, UI_MENU_PAD_LAYOUT_DESC}, {UI_SET_PICTURES, UI_SET_PICTURES_DESC},
+    {UI_SET_COOP, UI_SET_COOP_DESC},
     {UI_MENU_RUMBLE_STRENGTH, UI_MENU_RUMBLE_STRENGTH_DESC},
     {UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC},
     {UI_MENU_STICK_DEADZONE, UI_MENU_STICK_DEADZONE_DESC},
@@ -329,12 +331,12 @@ const char *settings_set(const SettingRow *r, const char *v) {
     return NULL;
 }
 
-// ---- the pages inside the games
+// ---- the pages inside the games: every row but the menu language, which is that of the Select+Start menu
 static const struct { const char *title, *keys[SETTINGS_PAGE_ROWS]; } pages[SETTINGS_PAGES] = {
     {"DISPLAY", {"video.display_mode", "video.window_size", "video.vsync", "video.perf_overlay"}},
     {"GRAPHICS", {"video.render_resolution", "video.upscaler", "video.sharpness", "video.aspect"}},
-    {"CONTROLS", {"controls.pad_layout", "controls.button_pictures", "controls.rumble_strength", "controls.rumble_triggers"}},
-    {"MORE", {"video.anisotropy", "sound.volume", "controls.stick_deadzone", "interface.menu_language"}},
+    {"CONTROLS", {"controls.pad_layout", "controls.button_pictures", "controls.two_players", "controls.rumble_strength"}},
+    {"MORE", {"video.anisotropy", "sound.volume", "controls.stick_deadzone", "controls.rumble_triggers"}},
 };
 
 const char *settings_page_title(int page) { return pages[page].title; }
