@@ -42,27 +42,34 @@ Tropical Freeze, in Returns HD too.
 - Funky's model comes from the player's own Tropical Freeze copy, read at start. Without that copy he is not offered.
 - Nothing of either game is shipped.
 
-## How Cranky works (1.1.0; 1.0.0 has no Dixie, so he cannot stand in for her there)
+## How it works (1.1.0; 1.0.0 has no Dixie, so nobody can stand in for her there)
 
-- `core/runtime/dkcr_cranky.c`: the choice. To the game and in the save file he is Dixie; the setting `CRANKY` says that she is him. The
-  character screen gets one more entry, the island map's switch goes Diddy, Dixie, Cranky, and the head icons take `cranky_head_*`
-  from the title's pictures. The game itself cannot load a level with type 7: he gets no model there.
-- `core/runtime/dkcr_cranky_model.c`: the body. `mrModelObject.CustomAwake` sees every model of a scene. The shop's node `f` is copied
-  on the map and kept (`DontDestroyOnLoad`) without the chair; each Dixie in a level gets a copy below her own `f`, turned by the
-  rule above. His back is straightened by 0.7 of the angle to hers, or he looks at the ground.
+- `core/runtime/dkcr_second_kong.c`: the choice. To the game and in the save file both are Dixie; the setting `SECOND_KONG` (`cranky`,
+  `funky`) says who she is. The character screen gets one more entry for each, the island map's switch goes Diddy, Dixie, Cranky, Funky.
+  Cranky's head icon is `cranky_head_*` from the title's pictures, Funky's is drawn from his model. The game itself cannot load a level
+  with type 7: Cranky gets no model there.
+- `core/runtime/dkcr_dixie.c`: every model of Dixie, seen through `mrModelObject.CustomAwake`, and each frame her joints' turns from the rest
+  pose, handed to the body that stands in for her.
+- `core/runtime/dkcr_cranky_model.c`: his body. The shop's node `f` is copied on the map and kept (`DontDestroyOnLoad`) without the chair;
+  each Dixie in a level gets a copy below her own `f`. His back is straightened by 0.7 of the angle to hers, or he looks at the ground.
+- `core/runtime/dktf_funky_data.c`: Funky as Tropical Freeze stores him (`PreLoadPak.pak`, read by `retro_pack.c`): 16490 vertices, 188 joints,
+  two pictures, his board. The parts of the model are in groups the game shows by need: 0 body, 1 and 3 bananas, 2 snorkel, 4 board, 5 teeth.
+  The launcher names the folder of the player's copy (`--freeze-romfs`); without it he is not offered.
+- `core/runtime/dkcr_funky_model.c`: his body in Returns. It is skinned on the CPU each frame and drawn by a mesh renderer of the game with a copy
+  of Dixie's material and his picture. His second jump is her hair spin (`CPlayerModuleFlutterJump`) with 1.6 units of height added at its
+  start. The board is out while he glides, and while it takes damage of the type "hazard" (`Player_CanAvoidDamage`) that he meets
+  standing or falling.
 - The game switches her renderers on again by a way no hook sees, so they go to layer 3, which no camera draws; `Renderer.get_enabled` still
   tells whether the game wants her seen (in a barrel she is not).
 - The pogo cane is `CPlayerModulePogoStick`, which every second Kong has. Its two questions ask the player's type, so that reads 7 while they
   run, for him alone and when Donkey Kong carries him. `JumpHeldByPogoStickController` is called without a valid `this`.
-- Known limits: he speaks with Dixie's voice, his face and beard do not move, and the game's text says that player 2 can choose Diddy or Dixie.
+- Known limits: both speak with Dixie's voice, their faces do not move, Funky's fur is flat, and the game's text says that player 2 can choose Diddy or Dixie.
 
 ## Progress
 
 - [x] Cranky: his model, Dixie's movements, the pogo cane (seen in `l02_beach` with two players, 2026-12-31)
 - [x] Choosing him on the character screen and the map, his head and name
 - [ ] Not seen yet: the cane while Donkey Kong carries him, spikes and enemies under it, barrels, other levels
-- [ ] Funky
-
-## To find out
-
-- Funky's second jump, glide and surfboard that stands on spikes.
+- [x] Funky: his model, Dixie's movements, the glide on his board (seen in `l02_beach` with two players, 2026-12-31)
+- [x] Choosing him on the character screen and the map, his head and name
+- [ ] Not seen yet: Funky on spikes, the height of his second jump in play, Donkey Kong carrying him, other levels

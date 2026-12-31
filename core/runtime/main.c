@@ -2,7 +2,7 @@
 // From totk-pc-recomp runtime/main.c @ c944f9f94520874f2a669add30dd08d29ee9f7b5 (MIT, Copyright (c) 2026 Valiantsin Dzerakh), copied with totk renamed to fe3h only. Country-Box: crash report from a SIGSEGV/SIGBUS/SIGILL/SIGFPE handler on an alternate stack; --probe-dpi and the timer period gone (Linux); the selftest expects host memory Inaccessible.
 // mp4 entry: reserves the guest address space, parses the command line and runs one mode.
 //
-//   mp4 [--exefs DIR] [--romfs DIR] [--profile DIR] <mode>
+//   mp4 [--exefs DIR] [--romfs DIR] [--freeze-romfs DIR] [--profile DIR] <mode>
 //     --selftest        layout, dispatch table and host-function registry; needs no game files
 //     --probe-loader    load and relocate the modules, check them against Returns HD's measured values (tools/measure_modules.py)
 //     --probe-kernel, --probe-ipc, --probe-services, --probe-fs    host probes
@@ -401,7 +401,7 @@ static int selftest(void) {
 }
 
 static int usage(const char *argv0) {
-    fprintf(stderr, "usage: %s [--exefs DIR] [--romfs DIR] [--profile DIR] [--selftest | --probe-loader | "
+    fprintf(stderr, "usage: %s [--exefs DIR] [--romfs DIR] [--freeze-romfs DIR] [--profile DIR] [--selftest | --probe-loader | "
                     "--probe-cfg | --probe-kernel | --probe-ipc | --probe-services | --probe-fs | --probe-gfx-abi | "
                     "--probe-nvn | --probe-nvn-tex | --probe-window | --probe-shader | --probe-vkmem | "
                     "--probe-vkexec | --probe-astc | --bench-astc | --probe-movie | --prepare-shaders | --shader-status | --warm-shaders | --boot |--seconds S [--shot PNG]]\n"
@@ -465,7 +465,7 @@ int main(int argc, char **argv) {
     const char *mode = NULL;
     for (int i = 1; i < argc; i++) {
         const char **path = !strcmp(argv[i], "--exefs") ? &cfg.exefs : !strcmp(argv[i], "--romfs") ? &cfg.romfs
-                          : !strcmp(argv[i], "--profile") ? &cfg.profile : NULL;
+                          : !strcmp(argv[i], "--profile") ? &cfg.profile : !strcmp(argv[i], "--freeze-romfs") ? &cfg.freeze_romfs : NULL;
         if (path) {
             if (++i == argc) return usage(argv[0]);
             *path = argv[i];

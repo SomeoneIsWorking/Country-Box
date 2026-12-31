@@ -16,4 +16,7 @@ Looked at: 29 more starts through the same screens passed (`CB_WATCHDOG=2 CB_WAT
 first with Cranky (plan 0009); of its code only the choice on the character screen had run by then, his model comes later. Whether an
 earlier build does it too is not known.
 
-Next: the same start with all cores busy and those two variables set, which write down where each thread is.
+Seen a second time on 2026-12-31, again in a hidden run on the busy Ally, without the two variables: on the way to the title's menu, at frame
+507, right after memory given back by a scene. The build had Funky (plan 0009); of his code only the reading of his data had run.
+
+Next: every hidden run sets the two variables from now on; they write down where each thread is.

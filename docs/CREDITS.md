@@ -36,6 +36,8 @@ Country-Box stands on other people's work. It would not exist without them.
   (`runtime/platform/linux.c`) used as a reference for the port.
 - **Savage Wind Recomp** — Revivedx, MIT; **COGBox** — Shagg, MIT; **ProjectCane** — theclub654: inspiration for the
   concept (the box, local setup, an AppImage for SteamOS).
+- **Nintendo-File-Formats** — Yannik Marchand (kinnay) — https://github.com/kinnay/Nintendo-File-Formats: the description of Retro Studios'
+  pack, model and texture files behind `core/runtime/retro_pack.c` and `dktf_funky_data.c`; the code is Country-Box's own.
 - **Cpp2IL** — Sam Byass, MIT; **Il2CppDumper** — Perfare, MIT: analysis tools used outside the repository.
 
 The game, its files and its code belong to their owners (Nintendo, Retro Studios, Forever Entertainment). Country-Box

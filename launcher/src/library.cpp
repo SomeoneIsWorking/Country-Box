@@ -313,9 +313,13 @@ bool Library::play(Game &g, std::string *err) {
     time_t now = time(nullptr);
     strftime(t, sizeof t, "%Y%m%d-%H%M%S", localtime(&now));
     g.log = home_ + "/logs/" + g.id + "-" + t + ".log";
-    g.pid = proc_spawn({g.exe, "--exefs", g.copy + "/exefs", "--romfs", g.copy + "/romfs", "--profile",
-                        g.build_dir + "/profile"},
-                       g.build_dir, g.log);
+    std::vector<std::string> args = {g.exe, "--exefs", g.copy + "/exefs", "--romfs", g.copy + "/romfs", "--profile",
+                                     g.build_dir + "/profile"};
+    // Returns HD takes Funky Kong from the player's Tropical Freeze; a game built before 1.0.12.8 does not know the option
+    const Game *freeze = g.id == "dkcrhd" ? find("dkctf") : nullptr;
+    if (freeze && !freeze->copy.empty() && freeze->state != GameState::CopyMissing && version_compare(g.build_version, "1.0.12.8") >= 0)
+        args.insert(args.end(), {"--freeze-romfs", freeze->copy + "/romfs"});
+    g.pid = proc_spawn(args, g.build_dir, g.log);
     if (g.pid < 0) return fail(err, "The game could not be started.");
     std::ofstream(home_ + "/last-played", std::ios::trunc) << g.id << "\n";   // --skip starts it next time
     return true;

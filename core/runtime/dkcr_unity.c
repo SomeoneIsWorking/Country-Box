@@ -1,4 +1,5 @@
 // Country-Box: see dkcr_unity.h.
+#include <stdio.h>
 #include <string.h>
 
 #include "dkcr_offsets.h"
@@ -62,6 +63,31 @@ uint64_t unity_type_named(Cpu *c, uint64_t instance, const char *name) {
     }
     return 0;
 }
+
+uint64_t unity_type_by_name(Cpu *c, const char *name) {
+    char full[128];
+    snprintf(full, sizeof full, strncmp(name, "System.", 7) ? "%s, UnityEngine.CoreModule" : "%s", name);
+    uint64_t text = unity_string(c, full), type = text ? unity_call(c, dkcr_off()->fn_type_by_name, 1, text, 0, 0) : 0;
+    return unity_ok(type) ? type : 0;
+}
+
+uint64_t unity_blank(Cpu *c, const char *name) {
+    uint64_t type = unity_type_by_name(c, name), obj = type ? unity_call(c, dkcr_off()->fn_new_blank, 1, type, 0, 0) : 0;
+    return unity_ok(obj) ? obj : 0;
+}
+
+void unity_keep_asset(Cpu *c, uint64_t obj) {
+    unity_keep(c, obj);
+    unity_call(c, dkcr_off()->fn_set_hide_flags, 1, obj, 32, 0);   // DontUnloadUnusedAsset
+}
+
+uint64_t unity_object(Cpu *c, uint64_t comp) { return unity_call(c, dkcr_off()->fn_get_gameobject, 0, comp, 0, 0); }
+int unity_children(Cpu *c, uint64_t t) { return (int)unity_call(c, dkcr_off()->fn_child_count, 0, t, 0, 0); }
+uint64_t unity_child(Cpu *c, uint64_t t, int i) { return unity_call(c, dkcr_off()->fn_get_child, 1, t, (uint64_t)i, 0); }
+uint64_t unity_component(Cpu *c, uint64_t comp, uint64_t type) { return type ? unity_call(c, dkcr_off()->fn_get_component, 1, comp, type, 0) : 0; }
+int unity_layer(Cpu *c, uint64_t comp) { return (int)unity_call(c, dkcr_off()->fn_get_layer, 0, unity_object(c, comp), 0, 0); }
+void unity_set_layer(Cpu *c, uint64_t comp, int layer) { unity_call(c, dkcr_off()->fn_set_layer, 1, unity_object(c, comp), (uint64_t)layer, 0); }
+void unity_set_active(Cpu *c, uint64_t comp, int on) { unity_call(c, dkcr_off()->fn_set_active, 1, unity_object(c, comp), (uint64_t)on, 0); }
 
 // A CommonLocalizationTarget (CommonLocalizationTarget.Initialize, main+0x27b4090) shows its common text again when
 // both keys are 0; with a current key and no predefined one it keeps what it shows.

@@ -1483,7 +1483,7 @@ static int64_t independent_read(int f, uint8_t *buf, uint64_t n, uint64_t off) {
 // Country-Box: index row `name` (image offset `offset`, size bytes) apart from romfs.c's handle: that range of romfs.bin
 // (descriptor image), or the file rom_files.c opens when the build reads the RomFS directory (romfs_is_directory).
 static RomFile ref_open(int image, const char *name, uint64_t offset, uint64_t size) {
-    RomFile ref = {image, offset, size};
+    RomFile ref = {image, offset, size, NULL};
     if (romfs_is_directory() && !rom_file_open(name, &ref)) ref.fd = -1;
     return ref;
 }

@@ -116,8 +116,7 @@ typedef struct {
     uint32_t game_state_current;   // GameStateProfileData.mCurrentWorldId
     uint32_t game_state_play_time;   // GameStateProfileData.mTotalPlayTime
     uint32_t main_common_data;   // Main.m_CommonData
-    uint64_t model_awake;   // mrModelObject.CustomAwake(); this group is for Cranky (dkcr_cranky*.c), 0: a version without Dixie
-    uint64_t model_fur;   // mrModelObject.get_FurController()
+    uint64_t model_awake;   // mrModelObject.CustomAwake(); this group is for the other second Kongs (dkcr_second_kong.h), 0: a version without Dixie
     uint64_t main_update;   // dk3ds.Main.Update()
     uint64_t pogo_can_jump;   // CPlayerModulePogoStick.CanPogoStickJump(player)
     uint64_t pogo_jump_held;   // CPlayerModulePogoStick.JumpHeldByPogoStickController(player)
@@ -151,6 +150,30 @@ typedef struct {
     uint64_t fn_local_rotation;   // Transform.get_localRotation_Injected(out Quaternion)
     uint64_t fn_set_local_position;   // Transform.set_localPosition_Injected(ref Vector3)
     uint64_t fn_set_local_rotation;   // Transform.set_localRotation_Injected(ref Quaternion)
+    uint64_t fn_type_by_name;   // Type.GetType(string)
+    uint64_t fn_new_blank;   // RuntimeHelpers.GetUninitializedObject(Type)
+    uint64_t fn_copy_object;   // Object.Instantiate(Object)
+    uint64_t fn_shared_material;   // Renderer.get_sharedMaterial()
+    uint64_t fn_set_main_texture;   // Material.set_mainTexture(Texture)
+    uint64_t fn_set_texture;   // Material.SetTexture(string, Texture)
+    uint64_t fn_texture_init;   // Texture2D..ctor(int, int, TextureFormat, bool mipChain)
+    uint64_t fn_texture_pixels;   // Texture2D.GetWritableImageData(int)
+    uint64_t fn_texture_apply;   // Texture2D.Apply(bool updateMipmaps, bool makeNoLongerReadable)
+    uint64_t fn_mesh_vertices;   // Mesh.set_vertices(Vector3[])
+    uint64_t fn_mesh_normals;   // Mesh.set_normals(Vector3[])
+    uint64_t fn_mesh_uv;   // Mesh.set_uv(Vector2[])
+    uint64_t fn_mesh_triangles;   // Mesh.set_triangles(int[])
+    uint64_t fn_mesh_dynamic;   // Mesh.MarkDynamic()
+    uint64_t fn_mesh_bounds;   // Mesh.RecalculateBounds()
+    uint64_t fn_object_init;   // GameObject..ctor(string)
+    uint64_t fn_add_component;   // GameObject.AddComponent(Type)
+    uint64_t fn_set_parent;   // Transform.SetParent(Transform, bool worldPositionStays)
+    uint64_t fn_filter_mesh;   // MeshFilter.set_sharedMesh(Mesh)
+    uint64_t fn_set_material;   // Renderer.set_sharedMaterial(Material)
+    uint64_t fn_mesh_init;   // Mesh..ctor()
+    uint64_t fn_new_sprite;   // Sprite.Create(Texture2D, Rect, Vector2 pivot)
+    uint64_t player_avoids;   // dk3ds.KONGPlayer.Player_CanAvoidDamage(EDamageType)
+    uint64_t flutter_impulse;   // dk3ds.CPlayerModuleFlutterJump.ComputeFlutterJumpImpulse()
     int injected_native_self;   // the *_Injected icalls take the native pointer (UnityEngine.Object+0x10), not the managed object
 } DkcrOff;
 
@@ -354,7 +377,6 @@ static const DkcrOff dkcr_off_110 = {
     .game_state_play_time = 0x50,
     .main_common_data = 0x60,
     .model_awake = 0x2cbdea0ull,
-    .model_fur = 0x2cbbd40ull,
     .main_update = 0x2965c00ull,
     .pogo_can_jump = 0x2a38c00ull,
     .pogo_jump_held = 0x2a38e30ull,
@@ -388,6 +410,30 @@ static const DkcrOff dkcr_off_110 = {
     .fn_local_rotation = 0x5054d60ull,
     .fn_set_local_position = 0x5053ee0ull,
     .fn_set_local_rotation = 0x5054de0ull,
+    .fn_type_by_name = 0x4ba2940ull,
+    .fn_new_blank = 0x4a9d0b0ull,
+    .fn_copy_object = 0x5046200ull,
+    .fn_shared_material = 0x4ff0920ull,
+    .fn_set_main_texture = 0x4ff6f40ull,
+    .fn_set_texture = 0x4ffb810ull,
+    .fn_texture_init = 0x500c4a0ull,
+    .fn_texture_pixels = 0x500bc30ull,
+    .fn_texture_apply = 0x500c8f0ull,
+    .fn_mesh_vertices = 0x5002620ull,
+    .fn_mesh_normals = 0x5002710ull,
+    .fn_mesh_uv = 0x50028f0ull,
+    .fn_mesh_triangles = 0x5005060ull,
+    .fn_mesh_dynamic = 0x5007930ull,
+    .fn_mesh_bounds = 0x5007300ull,
+    .fn_object_init = 0x503cf80ull,
+    .fn_add_component = 0x503c110ull,
+    .fn_set_parent = 0x5055750ull,
+    .fn_filter_mesh = 0x4fff190ull,
+    .fn_set_material = 0x4ff0ab0ull,
+    .fn_mesh_init = 0x4fff910ull,
+    .fn_new_sprite = 0x4fc93c0ull,
+    .player_avoids = 0x28ca4a0ull,
+    .flutter_impulse = 0x29fe610ull,
     .injected_native_self = 1,
 };
 

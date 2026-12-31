@@ -259,7 +259,7 @@ void dkcr_tools_init(void) {
     dkcr_coop_init(g_main);
     dkcr_lives_init(g_main);
     dkcr_bonus_rooms_init(g_main);
-    dkcr_cranky_init(g_main);
+    dkcr_second_kong_init(g_main);
     const char *w = getenv("CB_WARP");
     if (w && *w) {
         g_warp = w;

@@ -317,8 +317,9 @@ int rt_knob(const char *name, const char *def);
 void frame_step_present(uint64_t display_ns, int interval); // nvnQueuePresentTexture: the frame's display time and
                                                            // present interval (60 Hz ticks)
 // ---- boot (boot.c, main.c)
-typedef struct { const char *exefs, *romfs, *profile; int boot; double seconds; const char *shot, *gpu; } RtConfig;
+typedef struct { const char *exefs, *romfs, *freeze_romfs, *profile; int boot; double seconds; const char *shot, *gpu; } RtConfig;
                                                            // romfs: directory with romfs.bin and index.json;
+                                                           // freeze_romfs: Tropical Freeze's beside Returns HD, or NULL;
                                                            // frames: --frames N (0 = no limit); shot: --shot
                                                            // PATH; gpu: MP4_GPU
 const RtConfig *rt_config(void);
@@ -334,7 +335,7 @@ void dktf_tools_init(void);                                 // Country-Box: ov_d
 void dktf_aspect_init(uint64_t main_base);                 // Country-Box: dktf_aspect.c (MP4_ASPECT=native, TF)
 void dkcr_screen_init(uint64_t main_base);                 // Country-Box: dkcr_screen.c (render_size.h, Returns HD)
 void dkcr_coop_init(uint64_t main_base);                   // Country-Box: dkcr_coop.c (two players on one enemy, Returns HD 1.0.0)
-void dkcr_cranky_init(uint64_t main_base);                 // Country-Box: dkcr_cranky.c (Cranky in Dixie's place, Returns HD 1.1.0)
+void dkcr_second_kong_init(uint64_t main_base);            // Country-Box: dkcr_second_kong.c (Cranky or Funky in Dixie's place, Returns HD 1.1.0)
 void dkcr_screen_follow(void);                             // at every present
 void dkcr_window_image_size(Cpu *c, uint32_t *w, uint32_t *h);   // in nvnTextureBuilderSetSize2D
 void dkcr_options_init(uint64_t main_base);                // Country-Box: dkcr_options.c (CB_NATIVE_OPTIONS)

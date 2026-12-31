@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.12.8 — 2026-12-31 (SomeoneIsWorking's fork)
+
+- **Funky Kong in Returns HD** — with Tropical Freeze added to Country-Box too, player 2's character screen and the button on the island map
+  have him after Cranky. His model comes from that copy. He jumps a second time in the air, glides on his surfboard while the jump
+  button is held, and the board stands on spikes. Needs the 1.1.0 update of Returns HD. He speaks with Dixie's voice.
+- **Cranky Kong** has to be picked once more after this update.
+
 ## 1.0.12.7 — 2026-12-31 (SomeoneIsWorking's fork)
 
 - **Cranky Kong in Returns HD** — player 2's character screen has him after Dixie, and the button on the island map switches to him too. He
