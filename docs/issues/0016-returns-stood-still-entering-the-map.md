@@ -22,4 +22,6 @@ Seen a second time on 2026-12-31, again in a hidden run on the busy Ally, withou
 The watchdog kept silent in this very case: with nothing pending on the GPU it took the window for hidden. Since 2026-12-31 it asks the window,
 and a game that stands still on screen for 10 s writes down every thread with its call chain, in a player's log too (after 1.0.12.8).
 
-Next: read such a dump, from a run held to three cores or from a player's log.
+Eight more starts held to three cores of the Ally, 70 s each, passed on 2026-12-31, so a lack of cores alone does not bring it on.
+
+Next: read such a dump, from any later run or a player's log. No further starts are made only to look for it.
