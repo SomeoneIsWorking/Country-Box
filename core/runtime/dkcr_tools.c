@@ -23,6 +23,7 @@
 #include <unistd.h>
 
 #include "dkcr_offsets.h"
+#include "dkcr_unity.h"
 #include "host.h"
 #include "level_run.h"
 #include "platform/platform.h"
@@ -250,6 +251,7 @@ void dkcr_tools_init(void) {
     for (int i = 0; i < ldr_count(); i++)
         if (!strcmp(ldr_module(i)->name, "main")) g_main = ldr_module(i)->base;
     if (!g_main) return;
+    unity_init(g_main);
     dkcr_options_init(g_main);   // the PC settings in the game's Options screen (dkcr_options.c)
     // Every hook below is at a Returns HD address: another game (Tropical Freeze shares CB_LAUNCH_MODE) gets none.
     if (rt_program_id() != 0x01009D901BC56000ull || !dkcr_off_or_null()) return;
@@ -257,6 +259,7 @@ void dkcr_tools_init(void) {
     dkcr_coop_init(g_main);
     dkcr_lives_init(g_main);
     dkcr_bonus_rooms_init(g_main);
+    dkcr_cranky_init(g_main);
     const char *w = getenv("CB_WARP");
     if (w && *w) {
         g_warp = w;

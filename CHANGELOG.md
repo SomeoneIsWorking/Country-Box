@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Cranky Kong in Returns HD** — player 2's character screen has him after Dixie, and the button on the island map switches to him too. He
+  uses the model from his shop and moves like Dixie; instead of her hair spin he bounces on his cane when the jump button is held. Needs the
+  game's 1.1.0 update. He speaks with Dixie's voice.
 - **Full speed on displays below 60 Hz** — with **VSync** on **On**, both games ran slow on a 50 Hz display. Now they keep their speed
   and the display leaves some pictures out.
 - **Joining on Returns HD's controller screen** — **L + R** on the second controller joins there, as the screen says. Only Start did.

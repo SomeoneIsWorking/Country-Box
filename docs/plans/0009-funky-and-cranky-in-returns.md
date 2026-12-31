@@ -38,24 +38,31 @@ Tropical Freeze, in Returns HD too.
 - Cranky stands in Dixie's place and follows Dixie's skeleton: each joint turns by what hers has turned from its rest pose; a hip points at her
   knee; the beard, glasses and cane keep their rest pose. Dixie's own meshes are hidden.
 
-- Cranky needs no Tropical Freeze copy: `level3`, his shop's scene, is the world map, which is open before every level. His model is
-  cloned there and kept (`DontDestroyOnLoad`), so no extra scene is loaded. It moves with the second Kong's
-  skeleton, bone by bone from the difference to each rest pose; the pogo module is his move.
+- Cranky needs no Tropical Freeze copy.
 - Funky's model comes from the player's own Tropical Freeze copy, read at start. Without that copy he is not offered.
 - Nothing of either game is shipped.
 
+## How Cranky works (1.1.0; 1.0.0 has no Dixie, so he cannot stand in for her there)
+
+- `core/runtime/dkcr_cranky.c`: the choice. To the game and in the save file he is Dixie; the setting `CRANKY` says that she is him. The
+  character screen gets one more entry, the island map's switch goes Diddy, Dixie, Cranky, and the head icons take `cranky_head_*`
+  from the title's pictures. The game itself cannot load a level with type 7: he gets no model there.
+- `core/runtime/dkcr_cranky_model.c`: the body. `mrModelObject.CustomAwake` sees every model of a scene. The shop's node `f` is copied
+  on the map and kept (`DontDestroyOnLoad`) without the chair; each Dixie in a level gets a copy below her own `f`, turned by the
+  rule above. His back is straightened by 0.7 of the angle to hers, or he looks at the ground.
+- The game switches her renderers on again by a way no hook sees, so they go to layer 3, which no camera draws; `Renderer.get_enabled` still
+  tells whether the game wants her seen (in a barrel she is not).
+- The pogo cane is `CPlayerModulePogoStick`, which every second Kong has. Its two questions ask the player's type, so that reads 7 while they
+  run, for him alone and when Donkey Kong carries him. `JumpHeldByPogoStickController` is called without a valid `this`.
+- Known limits: he speaks with Dixie's voice, his face and beard do not move, and the game's text says that player 2 can choose Diddy or Dixie.
+
 ## Progress
 
-- [x] His model from the map in a level (a prototype outside the repository, `l02_beach` on 1.1.0, 2026-12-31): `mrModelObject.CustomAwake` sees
-  every model of a scene; the node `f` is cloned with `Object.Instantiate`, kept with `DontDestroyOnLoad` and hung below the Kong's `f`. On the
-  map his 27 renderers are off and have to be switched on. Textures, fur and lighting are right.
-- [ ] His rocking chair hidden (it is part of the same model)
-- [ ] His joints follow Dixie's, her meshes hidden
-- [ ] The pogo module on the player
-- [ ] Choosing him: the character menus, his icons and name
-- [ ] 1.0.0
+- [x] Cranky: his model, Dixie's movements, the pogo cane (seen in `l02_beach` with two players, 2026-12-31)
+- [x] Choosing him on the character screen and the map, his head and name
+- [ ] Not seen yet: the cane while Donkey Kong carries him, spikes and enemies under it, barrels, other levels
+- [ ] Funky
 
 ## To find out
 
-- What the pogo module needs from the player's data.
 - Funky's second jump, glide and surfboard that stands on spikes.

@@ -116,6 +116,41 @@ typedef struct {
     uint32_t game_state_current;   // GameStateProfileData.mCurrentWorldId
     uint32_t game_state_play_time;   // GameStateProfileData.mTotalPlayTime
     uint32_t main_common_data;   // Main.m_CommonData
+    uint64_t model_awake;   // mrModelObject.CustomAwake(); this group is for Cranky (dkcr_cranky*.c), 0: a version without Dixie
+    uint64_t model_fur;   // mrModelObject.get_FurController()
+    uint64_t main_update;   // dk3ds.Main.Update()
+    uint64_t pogo_can_jump;   // CPlayerModulePogoStick.CanPogoStickJump(player)
+    uint64_t pogo_jump_held;   // CPlayerModulePogoStick.JumpHeldByPogoStickController(player)
+    uint64_t flutter_can_jump;   // CPlayerModuleFlutterJump.CanFlutterJump(...)
+    uint64_t mount_rider;   // CPlayerModuleMount.GetRiderInChain(ECharacterType)
+    uint64_t chooser_show_second;   // ChooseCharacterMenuController.SetCurrentSecondaryCharacter()
+    uint64_t chooser_start;   // ChooseCharacterMenuController.StartMultiplayer()
+    uint64_t chooser_map_accept;   // ChooseCharacterMenuController.HandleWorldMapAccept()
+    uint64_t widget_set_character;   // ChooseCharacterWidgetController.SetCharacter(int)
+    uint64_t swapper_activate;   // WorldMapCharacterSwapper.TryActivate()
+    uint64_t swapper_fix;   // WorldMapCharacterSwapper.TryFixChangeCharacter()
+    uint64_t swapper_event;   // WorldMapCharacterSwapper.HandleExecuteIntEvent(int)
+    uint64_t icon_set_second;   // CharacterTypeSetter.SetForSecondaryCharacter(ECharacterType)
+    uint64_t health_set_second;   // SecondCharacterHealthPanelSetter.SetForSecondaryCharacter(ECharacterType)
+    uint64_t fn_dont_destroy;   // Object.DontDestroyOnLoad(Object)
+    uint64_t fn_set_hide_flags;   // Object.set_hideFlags(HideFlags)
+    uint64_t fn_find_all;   // Resources.FindObjectsOfTypeAll(Type)
+    uint64_t fn_sprite_rect;   // Sprite.get_rect_Injected(out Rect)
+    uint64_t fn_sprite_padding;   // Sprite.GetPadding_Injected(out Vector4)
+    uint64_t fn_gc_handle;   // GCHandle.GetTargetHandle(object, IntPtr, GCHandleType)
+    uint64_t fn_get_layer;   // GameObject.get_layer()
+    uint64_t fn_set_layer;   // GameObject.set_layer(int)
+    uint64_t fn_active_in_hierarchy;   // GameObject.get_activeInHierarchy()
+    uint64_t fn_renderer_enabled;   // Renderer.get_enabled()
+    uint64_t fn_set_renderer_enabled;   // Renderer.set_enabled(bool)
+    uint64_t fn_set_behaviour_enabled;   // Behaviour.set_enabled(bool)
+    uint64_t fn_position;   // Transform.get_position_Injected(out Vector3)
+    uint64_t fn_set_position;   // Transform.set_position_Injected(ref Vector3)
+    uint64_t fn_rotation;   // Transform.get_rotation_Injected(out Quaternion)
+    uint64_t fn_set_rotation;   // Transform.set_rotation_Injected(ref Quaternion)
+    uint64_t fn_local_rotation;   // Transform.get_localRotation_Injected(out Quaternion)
+    uint64_t fn_set_local_position;   // Transform.set_localPosition_Injected(ref Vector3)
+    uint64_t fn_set_local_rotation;   // Transform.set_localRotation_Injected(ref Quaternion)
     int injected_native_self;   // the *_Injected icalls take the native pointer (UnityEngine.Object+0x10), not the managed object
 } DkcrOff;
 
@@ -318,6 +353,41 @@ static const DkcrOff dkcr_off_110 = {
     .game_state_current = 0x68,
     .game_state_play_time = 0x50,
     .main_common_data = 0x60,
+    .model_awake = 0x2cbdea0ull,
+    .model_fur = 0x2cbbd40ull,
+    .main_update = 0x2965c00ull,
+    .pogo_can_jump = 0x2a38c00ull,
+    .pogo_jump_held = 0x2a38e30ull,
+    .flutter_can_jump = 0x29fdcb0ull,
+    .mount_rider = 0x2a24f10ull,
+    .chooser_show_second = 0x25f0c40ull,
+    .chooser_start = 0x25f53e0ull,
+    .chooser_map_accept = 0x25f5b40ull,
+    .widget_set_character = 0x25f6790ull,
+    .swapper_activate = 0x2e29310ull,
+    .swapper_fix = 0x2e297d0ull,
+    .swapper_event = 0x2e29b90ull,
+    .icon_set_second = 0x2db4410ull,
+    .health_set_second = 0x2c1dce0ull,
+    .fn_dont_destroy = 0x50471c0ull,
+    .fn_set_hide_flags = 0x50474b0ull,
+    .fn_find_all = 0x502e2f0ull,
+    .fn_sprite_rect = 0x4fc7e40ull,
+    .fn_sprite_padding = 0x4fc78f0ull,
+    .fn_gc_handle = 0x4a96f00ull,
+    .fn_get_layer = 0x503c4a0ull,
+    .fn_set_layer = 0x503c5c0ull,
+    .fn_active_in_hierarchy = 0x503c960ull,
+    .fn_renderer_enabled = 0x4fee910ull,
+    .fn_set_renderer_enabled = 0x4feea30ull,
+    .fn_set_behaviour_enabled = 0x5033480ull,
+    .fn_position = 0x5053b40ull,
+    .fn_set_position = 0x5053c70ull,
+    .fn_rotation = 0x5054c60ull,
+    .fn_set_rotation = 0x5054ce0ull,
+    .fn_local_rotation = 0x5054d60ull,
+    .fn_set_local_position = 0x5053ee0ull,
+    .fn_set_local_rotation = 0x5054de0ull,
     .injected_native_self = 1,
 };
 

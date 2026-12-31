@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "dkcr_offsets.h"
+#include "dkcr_unity.h"
 #include "host.h"
 #include "options_pages.h"
 #include "options_tour.h"
@@ -43,20 +44,6 @@
 #define PANEL_ACTIVE 0x62
 #define PANEL_ACTIVATED_EVENT 0x20     // UIPanelBase.PanelActivatedEvent (UnityEvent)
 #define PANEL_DEACTIVATED_EVENT 0x28
-// LocalizationTarget
-#define LT_TEXTS 0x20            // List<TMP_Text> m_textsToLocalize
-#define LT_PREDEFINED_KEY 0x48
-#define LT_CURRENT_KEY 0x58
-// IL2CPP objects
-#define OBJ_CLASS 0x0
-#define CLASS_NAME 0x10
-#define CLASS_BYVAL_ARG 0x20     // Il2CppClass.byval_arg: the Il2CppType a RuntimeTypeHandle holds
-#define ARRAY_LEN 0x18
-#define ARRAY_DATA 0x20
-#define LIST_ITEMS 0x10
-#define LIST_SIZE 0x18
-#define STRING_LEN 0x10
-#define STRING_CHARS 0x14
 
 // Engine and game methods called from the host (rt_call; the last argument of each is its MethodInfo*, 0)
 #define FN_INSTANTIATE_PARENT (dkcr_off()->fn_instantiate_parent)   // Object.Instantiate(Object, Transform parent, bool worldSpace)
@@ -76,10 +63,7 @@
 #define FN_SIZE_DELTA (dkcr_off()->fn_size_delta)           // RectTransform.get_sizeDelta_Injected(out Vector2)
 #define FN_SET_SIZE_DELTA (dkcr_off()->fn_set_size_delta)       // RectTransform.set_sizeDelta_Injected(ref Vector2)
 #define FN_IN_CHILDREN (dkcr_off()->fn_in_children)          // Component.GetComponentInChildren(Type, bool includeInactive)
-#define FN_TYPE_FROM_HANDLE (dkcr_off()->fn_type_from_handle)     // Type.GetTypeFromHandle(RuntimeTypeHandle)
-#define FN_ALLOC_STRING (dkcr_off()->fn_alloc_string)         // String.FastAllocateString(int)
 #define FN_TMP_GET_TEXT (dkcr_off()->fn_tmp_get_text)         // TMP_Text.get_text()
-#define FN_LT_SET_TEXT (dkcr_off()->fn_lt_set_text)          // LocalizationTarget.SetNonTranslationText(string)
 #define FN_NAV_ADD_BUTTON (dkcr_off()->fn_nav_add_button)       // UINavPanel.AddButton(UIButton)
 #define OFF_NAV_ACTIVATE_SRC (dkcr_off()->off_nav_activate_src)    // UINavPanel.Activate(UIInputSource)
 #define OFF_NAV_ACTIVATE (dkcr_off()->off_nav_activate)        // UINavPanel.Activate()
@@ -98,108 +82,33 @@
 #define OFF_OPT_ACT_AUDIO (dkcr_off()->off_opt_act_audio)       // OptionsUIController.ActivateAudioPanel()
 
 static uint64_t g_main;
-static void store_ptr(uint64_t addr, uint64_t value);
 static int g_mode;   // 0 off, 1 rows, 2 log only
 static __thread int g_in_init;   // the game's body runs under a hook of ours (Initialize, Activate)
 static __thread int g_opening;   // a plank's handler runs for a panel of ours (open_as)
 
-static uint64_t call(Cpu *c, uint64_t off, int n, uint64_t a0, uint64_t a1, uint64_t a2) {
-    return rt_call(c, g_main + off, n + 1, a0, a1, a2, 0ull);   // n managed arguments, then MethodInfo* = 0
-}
-
-static int ok_ptr(uint64_t p) { return p >= 0x1000 && p < (1ull << 39) && !(p & 7); }
-
-static const char *class_name(uint64_t obj) {
-    if (!ok_ptr(obj) || !ok_ptr(LD64(obj + OBJ_CLASS))) return "?";
-    uint64_t n = LD64(LD64(obj + OBJ_CLASS) + CLASS_NAME);
-    return n ? (const char *)(uintptr_t)n : "?";
-}
-
-// A System.String's text (ASCII) into out.
-static const char *str_text(uint64_t s, char *out, size_t cap) {
-    size_t k = 0;
-    if (ok_ptr(s)) {
-        uint32_t n = LD32(s + STRING_LEN);
-        for (; k < n && k + 1 < cap; k++) {
-            uint16_t ch = LD16(s + STRING_CHARS + 2 * k);
-            out[k] = ch < 0x80 ? (char)ch : '?';
-        }
-    }
-    out[k] = 0;
-    return out;
-}
-
-// A System.String of UTF-8 text (code points of the Basic Multilingual Plane).
-static uint64_t new_string(Cpu *c, const char *text) {
-    uint16_t u[256];
-    size_t n = 0;
-    for (const unsigned char *p = (const unsigned char *)text; *p && n < 256;) {
-        unsigned cp = *p++;
-        if (cp >= 0xE0 && p[0] && p[1]) cp = ((cp & 0x0F) << 12) | ((p[0] & 0x3F) << 6) | (p[1] & 0x3F), p += 2;
-        else if (cp >= 0xC0 && p[0]) cp = ((cp & 0x1F) << 6) | (p[0] & 0x3F), p += 1;
-        u[n++] = (uint16_t)cp;
-    }
-    uint64_t s = call(c, FN_ALLOC_STRING, 1, n, 0, 0);
-    if (!ok_ptr(s)) return 0;
-    for (size_t i = 0; i < n; i++) ST16(s + STRING_CHARS + 2 * i, u[i]);
-    return s;
-}
-
 static uint64_t g_lt_type;   // System.Type of LocalizationTarget
-
-#define CLASS_PARENT 0x58      // Il2CppClass.parent
-
-// System.Type of the class named name among instance's class and its bases; 0 if none.
-static uint64_t type_named(Cpu *c, uint64_t instance, const char *name) {
-    uint64_t k = ok_ptr(instance) ? LD64(instance + OBJ_CLASS) : 0;
-    for (int depth = 0; ok_ptr(k) && depth < 16; depth++, k = LD64(k + CLASS_PARENT)) {
-        uint64_t n = LD64(k + CLASS_NAME);
-        if (n && !strcmp((const char *)(uintptr_t)n, name)) return call(c, FN_TYPE_FROM_HANDLE, 1, k + CLASS_BYVAL_ARG, 0, 0);
-    }
-    return 0;
-}
 
 // The LocalizationTarget among a component's children (the plank's label), 0 if none.
 static uint64_t label_of(Cpu *c, uint64_t comp) {
-    return g_lt_type && ok_ptr(comp) ? call(c, FN_IN_CHILDREN, 2, comp, g_lt_type, 1) : 0;
+    return g_lt_type && unity_ok(comp) ? unity_call(c, FN_IN_CHILDREN, 2, comp, g_lt_type, 1) : 0;
 }
 
 static void label_text(Cpu *c, uint64_t lt, char *out, size_t cap) {
     out[0] = 0;
-    if (!ok_ptr(lt)) return;
+    if (!unity_ok(lt)) return;
     uint64_t list = LD64(lt + LT_TEXTS);
-    if (!ok_ptr(list) || !LD32(list + LIST_SIZE)) return;
+    if (!unity_ok(list) || !LD32(list + LIST_SIZE)) return;
     uint64_t tmp = LD64(LD64(list + LIST_ITEMS) + ARRAY_DATA);
-    if (ok_ptr(tmp)) str_text(call(c, FN_TMP_GET_TEXT, 0, tmp, 0, 0), out, cap);
-}
-
-// Our text on a label: the game's key is cleared first, so neither its Start nor a language change puts the game's
-// text back.
-// A CommonLocalizationTarget (CommonLocalizationTarget.Initialize, main+0x27b4090) shows its common text again when
-// both keys are 0; with a current key and no predefined one it keeps what it shows.
-#define OUR_KEY 0xCB0CB0CBu
-static void set_label(Cpu *c, uint64_t lt, const char *text) {
-    if (!ok_ptr(lt)) return;
-    ST32(lt + LT_PREDEFINED_KEY, 0);
-    ST32(lt + LT_CURRENT_KEY, strcmp(class_name(lt), "CommonLocalizationTarget") ? 0 : OUR_KEY);
-    uint64_t s = new_string(c, text);
-    if (s) call(c, FN_LT_SET_TEXT, 1, lt, s, 0);
+    if (unity_ok(tmp)) unity_text(unity_call(c, FN_TMP_GET_TEXT, 0, tmp, 0, 0), out, cap);
 }
 
 // A Vector2/3 an engine method writes through its out argument: on the guest stack below sp.
-// 1.1.0: the *_Injected icalls are static (IntPtr _unity_self, ...) and the managed wrapper passes the object's native pointer
-// (UnityEngine.Object.m_CachedPtr, +0x10, a null one throws there); 1.0.0 passed the managed object itself.
-static uint64_t native_self(uint64_t obj) {
-    if (!dkcr_off()->injected_native_self) return obj;
-    return ok_ptr(obj) ? LD64(obj + 0x10) : 0;
-}
-
 static void vec_out(Cpu *c, uint64_t fn, uint64_t obj, float out[3]) {
     c->sp -= 64;
     uint64_t at = c->sp + 16;
     ST64(at, 0), ST32(at + 8, 0);
-    uint64_t self = native_self(obj);
-    if (self) call(c, fn, 1, self, at, 0);
+    uint64_t self = unity_native(obj);
+    if (self) unity_call(c, fn, 1, self, at, 0);
     for (int i = 0; i < 3; i++) {
         uint32_t u = LD32(at + 4 * i);
         memcpy(&out[i], &u, 4);
@@ -213,8 +122,8 @@ static void vec3_in(Cpu *c, uint64_t fn, uint64_t rect, float x, float y, float 
     uint32_t ux, uy, uz;
     memcpy(&ux, &x, 4), memcpy(&uy, &y, 4), memcpy(&uz, &z, 4);
     ST32(at, ux), ST32(at + 4, uy), ST32(at + 8, uz);
-    uint64_t self = native_self(rect);
-    if (self) call(c, fn, 1, self, at, 0);
+    uint64_t self = unity_native(rect);
+    if (self) unity_call(c, fn, 1, self, at, 0);
     c->sp += 64;
 }
 
@@ -224,17 +133,17 @@ static void set_anchored(Cpu *c, uint64_t rect, float x, float y) { vec2_in(c, F
 
 static void describe_children(Cpu *c, uint64_t parent) {
     char name[128];
-    int k = (int)call(c, FN_CHILD_COUNT, 0, parent, 0, 0);
+    int k = (int)unity_call(c, FN_CHILD_COUNT, 0, parent, 0, 0);
     for (int j = 0; j < k && j < 12; j++) {
-        uint64_t t = call(c, FN_GET_CHILD, 1, parent, (uint64_t)j, 0);
+        uint64_t t = unity_call(c, FN_GET_CHILD, 1, parent, (uint64_t)j, 0);
         float lp[3], sc[3], ap[3];
         vec_out(c, FN_LOCAL_POS, t, lp);
         vec_out(c, FN_LOCAL_SCALE, t, sc);
         vec_out(c, FN_ANCHORED_POS, t, ap);
-        uint64_t go = call(c, FN_GET_GAMEOBJECT, 0, t, 0, 0);
+        uint64_t go = unity_call(c, FN_GET_GAMEOBJECT, 0, t, 0, 0);
         rt_log("options:   Buttons child %d '%s' %s active %d local (%.1f, %.1f) scale (%.2f, %.2f) anchored (%.1f, %.1f)", j,
-               str_text(call(c, FN_GET_NAME, 0, t, 0, 0), name, sizeof name), class_name(t),
-               (int)(call(c, FN_ACTIVE_SELF, 0, go, 0, 0) & 1), lp[0], lp[1], sc[0], sc[1], ap[0], ap[1]);
+               unity_text(unity_call(c, FN_GET_NAME, 0, t, 0, 0), name, sizeof name), unity_class_name(t),
+               (int)(unity_call(c, FN_ACTIVE_SELF, 0, go, 0, 0) & 1), lp[0], lp[1], sc[0], sc[1], ap[0], ap[1]);
     }
 }
 
@@ -244,19 +153,19 @@ static uint64_t g_graphic_type;   // ... and of MaskableGraphic, the base of TMP
 // The hierarchy under t, with the labels and texts it holds (discovery; CB_NATIVE_OPTIONS=log).
 static void dump_tree(Cpu *c, uint64_t t, int depth) {
     char name[128], text[128], tt[128] = "";
-    uint64_t lt = call(c, FN_GET_COMPONENT, 1, t, g_lt_type, 0), tmp = call(c, FN_GET_COMPONENT, 1, t, g_tmp_type, 0);
+    uint64_t lt = unity_call(c, FN_GET_COMPONENT, 1, t, g_lt_type, 0), tmp = unity_call(c, FN_GET_COMPONENT, 1, t, g_tmp_type, 0);
     label_text(c, lt, text, sizeof text);
-    if (ok_ptr(tmp)) str_text(call(c, FN_TMP_GET_TEXT, 0, tmp, 0, 0), tt, sizeof tt);
+    if (unity_ok(tmp)) unity_text(unity_call(c, FN_TMP_GET_TEXT, 0, tmp, 0, 0), tt, sizeof tt);
     float ap[3], sz[3] = {0}, sc[3];
     vec_out(c, FN_ANCHORED_POS, t, ap);
     vec_out(c, FN_LOCAL_SCALE, t, sc);
     if (FN_SIZE_DELTA) vec_out(c, FN_SIZE_DELTA, t, sz);
-    uint64_t go = call(c, FN_GET_GAMEOBJECT, 0, t, 0, 0);
-    rt_log("options: %*s'%s' active %d at (%.0f, %.0f) size (%.0f, %.0f) scale (%.2f, %.2f)%s%s%s%s%s%s", depth * 2, "", str_text(call(c, FN_GET_NAME, 0, t, 0, 0), name, sizeof name),
-           (int)(call(c, FN_ACTIVE_SELF, 0, go, 0, 0) & 1), ap[0], ap[1], sz[0], sz[1], sc[0], sc[1], ok_ptr(lt) ? " label " : "", ok_ptr(lt) ? class_name(lt) : "",
-           ok_ptr(lt) ? " " : "", ok_ptr(lt) ? text : "", ok_ptr(tmp) ? " text " : "", ok_ptr(tmp) ? tt : "");
-    int k = depth < 5 ? (int)call(c, FN_CHILD_COUNT, 0, t, 0, 0) : 0;
-    for (int j = 0; j < k && j < 16; j++) dump_tree(c, call(c, FN_GET_CHILD, 1, t, (uint64_t)j, 0), depth + 1);
+    uint64_t go = unity_call(c, FN_GET_GAMEOBJECT, 0, t, 0, 0);
+    rt_log("options: %*s'%s' active %d at (%.0f, %.0f) size (%.0f, %.0f) scale (%.2f, %.2f)%s%s%s%s%s%s", depth * 2, "", unity_text(unity_call(c, FN_GET_NAME, 0, t, 0, 0), name, sizeof name),
+           (int)(unity_call(c, FN_ACTIVE_SELF, 0, go, 0, 0) & 1), ap[0], ap[1], sz[0], sz[1], sc[0], sc[1], unity_ok(lt) ? " label " : "", unity_ok(lt) ? unity_class_name(lt) : "",
+           unity_ok(lt) ? " " : "", unity_ok(lt) ? text : "", unity_ok(tmp) ? " text " : "", unity_ok(tmp) ? tt : "");
+    int k = depth < 5 ? (int)unity_call(c, FN_CHILD_COUNT, 0, t, 0, 0) : 0;
+    for (int j = 0; j < k && j < 16; j++) dump_tree(c, unity_call(c, FN_GET_CHILD, 1, t, (uint64_t)j, 0), depth + 1);
 }
 
 static int hook_log_call(Cpu *c, void *arg) {
@@ -269,28 +178,27 @@ static int hook_log_call(Cpu *c, void *arg) {
 
 static void describe(Cpu *c, uint64_t ctrl) {
     uint64_t panel = LD64(ctrl + OPT_OPTIONS_PANEL);
-    uint64_t buttons = ok_ptr(panel) ? LD64(panel + NAV_BUTTONS) : 0;
-    uint32_t n = ok_ptr(buttons) ? LD32(buttons + ARRAY_LEN) : 0;
+    uint64_t buttons = unity_ok(panel) ? LD64(panel + NAV_BUTTONS) : 0;
+    uint32_t n = unity_ok(buttons) ? LD32(buttons + ARRAY_LEN) : 0;
     char name[128], text[128];
-    uint64_t parent = n ? call(c, FN_GET_PARENT, 0, call(c, FN_GET_TRANSFORM, 0, LD64(buttons + ARRAY_DATA), 0, 0), 0, 0) : 0;
+    uint64_t parent = n ? unity_call(c, FN_GET_PARENT, 0, unity_call(c, FN_GET_TRANSFORM, 0, LD64(buttons + ARRAY_DATA), 0, 0), 0, 0) : 0;
     rt_log("options: controller %#llx (%s), options panel %#llx (%s), %u planks under %s (%d children)",
-           (unsigned long long)ctrl, class_name(ctrl), (unsigned long long)panel, class_name(panel), n,
-           parent ? str_text(call(c, FN_GET_NAME, 0, parent, 0, 0), name, sizeof name) : "-",
-           parent ? (int)call(c, FN_CHILD_COUNT, 0, parent, 0, 0) : -1);
+           (unsigned long long)ctrl, unity_class_name(ctrl), (unsigned long long)panel, unity_class_name(panel), n,
+           parent ? unity_text(unity_call(c, FN_GET_NAME, 0, parent, 0, 0), name, sizeof name) : "-",
+           parent ? (int)unity_call(c, FN_CHILD_COUNT, 0, parent, 0, 0) : -1);
     if (parent) describe_children(c, parent);
     for (uint32_t i = 0; i < n; i++) {
         uint64_t b = LD64(buttons + ARRAY_DATA + 8 * i), lt = label_of(c, b);
         label_text(c, lt, text, sizeof text);
-        rt_log("options:   plank %u: %s '%s', label %s key %08x '%s'", i, class_name(b),
-               str_text(call(c, FN_GET_NAME, 0, b, 0, 0), name, sizeof name), class_name(lt),
-               ok_ptr(lt) ? LD32(lt + LT_PREDEFINED_KEY) : 0, text);
+        rt_log("options:   plank %u: %s '%s', label %s key %08x '%s'", i, unity_class_name(b),
+               unity_text(unity_call(c, FN_GET_NAME, 0, b, 0, 0), name, sizeof name), unity_class_name(lt),
+               unity_ok(lt) ? LD32(lt + LT_PREDEFINED_KEY) : 0, text);
     }
 }
 
 // ---- our pages
 #define FN_IMAGE_SPRITE (dkcr_off()->fn_image_sprite)         // UI.Image.get_sprite()
 #define FN_SET_IMAGE_SPRITE (dkcr_off()->fn_set_image_sprite)     // UI.Image.set_sprite(Sprite)
-#define FN_FIND (dkcr_off()->fn_find)                 // Transform.Find(string path)
 #define FN_SET_ACTIVE (dkcr_off()->fn_set_active)           // GameObject.SetActive(bool)
 #define FN_TMP_SET_TEXT (dkcr_off()->fn_tmp_set_text)         // TMP_Text.set_text(string)
 #define FN_NAV_INITIALIZE (dkcr_off()->fn_nav_initialize)       // UINavPanel.Initialize()
@@ -318,20 +226,13 @@ static Ctx *ctx_of(uint64_t ctrl) {
     return NULL;
 }
 
-static uint64_t tr(Cpu *c, uint64_t comp) { return call(c, FN_GET_TRANSFORM, 0, comp, 0, 0); }
-
-static uint64_t find(Cpu *c, uint64_t comp, const char *path) {
-    uint64_t s = new_string(c, path);
-    return s ? call(c, FN_FIND, 1, tr(c, comp), s, 0) : 0;
-}
-
 static uint64_t buttons_of(uint64_t panel) { return LD64(panel + NAV_BUTTONS); }
-static uint32_t count_of(uint64_t panel) { return ok_ptr(buttons_of(panel)) ? LD32(buttons_of(panel) + ARRAY_LEN) : 0; }
+static uint32_t count_of(uint64_t panel) { return unity_ok(buttons_of(panel)) ? LD32(buttons_of(panel) + ARRAY_LEN) : 0; }
 static uint64_t button_at(uint64_t panel, uint32_t i) { return LD64(buttons_of(panel) + ARRAY_DATA + 8 * i); }
 
 static void set_name(Cpu *c, uint64_t obj, const char *name) {
-    uint64_t s = new_string(c, name);
-    if (s) call(c, FN_SET_NAME, 1, obj, s, 0);
+    uint64_t s = unity_string(c, name);
+    if (s) unity_call(c, FN_SET_NAME, 1, obj, s, 0);
 }
 
 // A clone of button under its parent, one step (the distance of the last two buttons) below the last button of panel,
@@ -339,15 +240,15 @@ static void set_name(Cpu *c, uint64_t obj, const char *name) {
 static uint64_t add_button(Cpu *c, uint64_t panel, uint64_t button, const char *name) {
     uint32_t n = count_of(panel);
     uint64_t last = button_at(panel, n - 1);
-    uint64_t clone = call(c, FN_INSTANTIATE_PARENT, 2, button, call(c, FN_GET_PARENT, 0, tr(c, button), 0, 0), 0);
-    if (!ok_ptr(clone)) return 0;
+    uint64_t clone = unity_call(c, FN_INSTANTIATE_PARENT, 2, button, unity_call(c, FN_GET_PARENT, 0, unity_transform(c, button), 0, 0), 0);
+    if (!unity_ok(clone)) return 0;
     // the planks have no layout group: each sits at its own anchored position, a fixed step apart
     float prev[3], at[3];
-    vec_out(c, FN_ANCHORED_POS, tr(c, button_at(panel, n - 2)), prev);
-    vec_out(c, FN_ANCHORED_POS, tr(c, last), at);
-    set_anchored(c, tr(c, clone), at[0], at[1] + (at[1] - prev[1]));
+    vec_out(c, FN_ANCHORED_POS, unity_transform(c, button_at(panel, n - 2)), prev);
+    vec_out(c, FN_ANCHORED_POS, unity_transform(c, last), at);
+    set_anchored(c, unity_transform(c, clone), at[0], at[1] + (at[1] - prev[1]));
     set_name(c, clone, name);
-    call(c, FN_NAV_ADD_BUTTON, 1, panel, clone, 0);
+    unity_call(c, FN_NAV_ADD_BUTTON, 1, panel, clone, 0);
     return clone;
 }
 
@@ -359,7 +260,7 @@ static void fit_planks(Cpu *c, uint64_t panel) {
     if (n <= PLANKS_FIT) return;
     float by = (float)PLANKS_FIT / (float)n;
     for (uint32_t i = 0; i < n; i++) {
-        uint64_t plank = tr(c, button_at(panel, i));
+        uint64_t plank = unity_transform(c, button_at(panel, i));
         float scale[3], size[3];
         vec_out(c, FN_LOCAL_SCALE, plank, scale);
         vec_out(c, FN_SIZE_DELTA, plank, size);
@@ -370,34 +271,34 @@ static void fit_planks(Cpu *c, uint64_t panel) {
 
 // A clone of a whole panel beside it, initialized as the game initializes its own.
 static uint64_t clone_panel(Cpu *c, uint64_t panel, const char *name) {
-    uint64_t clone = call(c, FN_INSTANTIATE_PARENT, 2, panel, call(c, FN_GET_PARENT, 0, tr(c, panel), 0, 0), 0);
-    if (!ok_ptr(clone)) return 0;
+    uint64_t clone = unity_call(c, FN_INSTANTIATE_PARENT, 2, panel, unity_call(c, FN_GET_PARENT, 0, unity_transform(c, panel), 0, 0), 0);
+    if (!unity_ok(clone)) return 0;
     set_name(c, clone, name);
-    call(c, FN_NAV_INITIALIZE, 0, clone, 0, 0);
+    unity_call(c, FN_NAV_INITIALIZE, 0, clone, 0, 0);
     return clone;
 }
 
 static void set_tmp(Cpu *c, uint64_t tmp, const char *text) {
-    uint64_t s = ok_ptr(tmp) ? new_string(c, text) : 0;
-    if (s) call(c, FN_TMP_SET_TEXT, 1, tmp, s, 0);
+    uint64_t s = unity_ok(tmp) ? unity_string(c, text) : 0;
+    if (s) unity_call(c, FN_TMP_SET_TEXT, 1, tmp, s, 0);
 }
 
 static void fill_row(Cpu *c, Ctx *x, int i) {
     char t[64];
-    if (i >= options_page_rows(x->cat) || !ok_ptr(x->rows[i])) return;
+    if (i >= options_page_rows(x->cat) || !unity_ok(x->rows[i])) return;
     options_row_label(x->cat, i, LABEL_LETTERS, t, sizeof t);
-    set_label(c, label_of(c, x->rows[i]), t);
+    unity_set_label(c, label_of(c, x->rows[i]), t);
     options_row_value(x->cat, i, PLANK_LETTERS, t, sizeof t);
     set_tmp(c, x->values[i], t);
 }
 
 static void fill_page(Cpu *c, Ctx *x) {
     x->shown = options_page_version(x->cat);
-    set_label(c, x->page_title, options_page_title(x->cat));
+    unity_set_label(c, x->page_title, options_page_title(x->cat));
     for (int i = 0; i < ROWS; i++) {
-        if (!ok_ptr(x->rows[i])) continue;
-        uint64_t go = call(c, FN_GET_GAMEOBJECT, 0, x->rows[i], 0, 0);
-        call(c, FN_SET_ACTIVE, 1, go, i < options_page_rows(x->cat), 0);
+        if (!unity_ok(x->rows[i])) continue;
+        uint64_t go = unity_call(c, FN_GET_GAMEOBJECT, 0, x->rows[i], 0, 0);
+        unity_call(c, FN_SET_ACTIVE, 1, go, i < options_page_rows(x->cat), 0);
         fill_row(c, x, i);
     }
 }
@@ -409,11 +310,11 @@ static void fill_page(Cpu *c, Ctx *x) {
 #define IND_ON_PRESS_ANIM (dkcr_off()->ind_on_press_anim)       // UnityEvent OnStartPressAnimation
 #define UI_ACTION_CANCEL 5
 static uint64_t independent(uint64_t panel, uint32_t action) {
-    uint64_t arr = ok_ptr(panel) ? LD64(panel + PANEL_INDEPENDENT) : 0;
-    uint32_t n = ok_ptr(arr) ? LD32(arr + ARRAY_LEN) : 0;
+    uint64_t arr = unity_ok(panel) ? LD64(panel + PANEL_INDEPENDENT) : 0;
+    uint32_t n = unity_ok(arr) ? LD32(arr + ARRAY_LEN) : 0;
     for (uint32_t i = 0; i < n; i++) {
         uint64_t b = LD64(arr + ARRAY_DATA + 8 * i);
-        if (ok_ptr(b) && LD32(b + IND_ACTION) == action) return b;
+        if (unity_ok(b) && LD32(b + IND_ACTION) == action) return b;
     }
     return 0;
 }
@@ -423,8 +324,8 @@ static const char *const k_planks[] = {"ButtonGraphics", "ButtonGraphics/Selecti
 enum { PLANK_PARTS = sizeof k_planks / sizeof *k_planks };
 
 static uint64_t plank_image(Cpu *c, uint64_t button, int part) {
-    uint64_t t = find(c, button, k_planks[part]), image = t ? call(c, FN_GET_COMPONENT, 1, t, g_graphic_type, 0) : 0;
-    return ok_ptr(image) && !strcmp(class_name(image), "Image") ? image : 0;
+    uint64_t t = unity_find(c, button, k_planks[part]), image = t ? unity_call(c, FN_GET_COMPONENT, 1, t, g_graphic_type, 0) : 0;
+    return unity_ok(image) && !strcmp(unity_class_name(image), "Image") ? image : 0;
 }
 
 // The game draws a menu's first, middle and last plank differently.
@@ -433,8 +334,8 @@ typedef struct { uint64_t middle[PLANK_PARTS], last[PLANK_PARTS]; } Outlines;
 static void outlines_of(Cpu *c, uint64_t panel, Outlines *o) {
     for (int k = 0; k < PLANK_PARTS; k++) {
         uint64_t middle = plank_image(c, button_at(panel, 1), k), last = plank_image(c, button_at(panel, count_of(panel) - 1), k);
-        o->middle[k] = middle ? call(c, FN_IMAGE_SPRITE, 0, middle, 0, 0) : 0;
-        o->last[k] = last ? call(c, FN_IMAGE_SPRITE, 0, last, 0, 0) : 0;
+        o->middle[k] = middle ? unity_call(c, FN_IMAGE_SPRITE, 0, middle, 0, 0) : 0;
+        o->last[k] = last ? unity_call(c, FN_IMAGE_SPRITE, 0, last, 0, 0) : 0;
     }
 }
 
@@ -443,7 +344,7 @@ static void set_outlines(Cpu *c, uint64_t panel, const Outlines *o) {
     for (uint32_t i = 1; i < n; i++)
         for (int k = 0; k < PLANK_PARTS; k++) {
             uint64_t image = plank_image(c, button_at(panel, i), k), sprite = i + 1 < n ? o->middle[k] : o->last[k];
-            if (image && sprite) call(c, FN_SET_IMAGE_SPRITE, 1, image, sprite, 0);
+            if (image && sprite) unity_call(c, FN_SET_IMAGE_SPRITE, 1, image, sprite, 0);
         }
 }
 
@@ -458,13 +359,13 @@ static void place_row(Cpu *c, uint64_t row) {
     };
     float at[3], size[3];
     for (size_t i = 0; i < PLANK_PARTS; i++) {
-        uint64_t t = find(c, row, k_planks[i]);
+        uint64_t t = unity_find(c, row, k_planks[i]);
         if (!t) continue;
         vec_out(c, FN_SIZE_DELTA, t, size);   // 0: stretched with its parent
         if (size[0] > 1) vec2_in(c, FN_SET_SIZE_DELTA, t, size[0] * ROW_WIDER, size[1]);
     }
     for (size_t i = 0; i < sizeof parts / sizeof *parts; i++) {
-        uint64_t t = find(c, row, parts[i].path);
+        uint64_t t = unity_find(c, row, parts[i].path);
         if (!t) continue;
         vec_out(c, FN_ANCHORED_POS, t, at);
         set_anchored(c, t, parts[i].x, at[1]);
@@ -479,18 +380,18 @@ static void build(Cpu *c, Ctx *x) {
     // the categories page, from the options panel before our plank is added to it
     x->cat_panel = clone_panel(c, x->opt_panel, "CB_PcOptionsPanel");
     if (x->cat_panel) {
-        set_label(c, label_of(c, find(c, x->cat_panel, "Options/OptionsTxt")), PC_OPTIONS_LABEL);
+        unity_set_label(c, label_of(c, unity_find(c, x->cat_panel, "Options/OptionsTxt")), PC_OPTIONS_LABEL);
         // the options panel's activated / deactivated events close the whole Options screen: the categories take the
         // Audio page's instead (a page under the options panel)
         uint64_t audio = LD64(x->ctrl + OPT_AUDIO_PANEL);
-        store_ptr(x->cat_panel + PANEL_ACTIVATED_EVENT, LD64(audio + PANEL_ACTIVATED_EVENT));
-        store_ptr(x->cat_panel + PANEL_DEACTIVATED_EVENT, LD64(audio + PANEL_DEACTIVATED_EVENT));
+        unity_store(x->cat_panel + PANEL_ACTIVATED_EVENT, LD64(audio + PANEL_ACTIVATED_EVENT));
+        unity_store(x->cat_panel + PANEL_DEACTIVATED_EVENT, LD64(audio + PANEL_DEACTIVATED_EVENT));
         // its B (an independent button of the panel) closed the Options screen (the adapter's OnCancel): it goes back
         // one page as the Audio page's does
         uint64_t mine = independent(x->cat_panel, UI_ACTION_CANCEL), theirs = independent(audio, UI_ACTION_CANCEL);
         if (mine && theirs) {
-            store_ptr(mine + IND_ON_PRESSED, LD64(theirs + IND_ON_PRESSED));
-            store_ptr(mine + IND_ON_PRESS_ANIM, LD64(theirs + IND_ON_PRESS_ANIM));
+            unity_store(mine + IND_ON_PRESSED, LD64(theirs + IND_ON_PRESSED));
+            unity_store(mine + IND_ON_PRESS_ANIM, LD64(theirs + IND_ON_PRESS_ANIM));
         } else {
             rt_log("options: no B button to rewire (categories %#llx, audio %#llx)", (unsigned long long)mine,
                    (unsigned long long)theirs);
@@ -499,14 +400,14 @@ static void build(Cpu *c, Ctx *x) {
         for (uint32_t i = n; n && i < CATS; i++) x->cat_extra[i] = add_button(c, x->cat_panel, button_at(x->cat_panel, n - 1), "CB_Category");
         fit_planks(c, x->cat_panel);
         // every category plank clicks as the Audio plank (the Controls plank also starts the controller pairing)
-        uint64_t first = button_at(x->cat_panel, 0), click = call(c, FN_GET_ON_CLICK, 0, first, 0, 0);
+        uint64_t first = button_at(x->cat_panel, 0), click = unity_call(c, FN_GET_ON_CLICK, 0, first, 0, 0);
         for (uint32_t i = 0; i < CATS && i < count_of(x->cat_panel); i++) {
             uint64_t b = button_at(x->cat_panel, i);
-            set_label(c, label_of(c, b), options_page_title((int)i));
-            if (i && ok_ptr(click)) {
-                call(c, FN_SET_ON_CLICK, 1, b, click, 0);
-                store_ptr(b + BUTTON_ON_SELECT, LD64(first + BUTTON_ON_SELECT));
-                store_ptr(b + BUTTON_ON_CLICK_EARLY, LD64(first + BUTTON_ON_CLICK_EARLY));
+            unity_set_label(c, label_of(c, b), options_page_title((int)i));
+            if (i && unity_ok(click)) {
+                unity_call(c, FN_SET_ON_CLICK, 1, b, click, 0);
+                unity_store(b + BUTTON_ON_SELECT, LD64(first + BUTTON_ON_SELECT));
+                unity_store(b + BUTTON_ON_CLICK_EARLY, LD64(first + BUTTON_ON_CLICK_EARLY));
             }
         }
         set_outlines(c, x->cat_panel, &looks);
@@ -514,14 +415,14 @@ static void build(Cpu *c, Ctx *x) {
     // one category's page, from the Audio panel (its rows: label, value, arrows), with rows added to four
     x->page = clone_panel(c, LD64(x->ctrl + OPT_AUDIO_PANEL), "CB_PcOptionsPage");
     if (x->page) {
-        x->page_title = label_of(c, find(c, x->page, "Options/OptionsTxt"));
-        if (getenv("CB_NATIVE_OPTIONS_TRACE")) dump_tree(c, tr(c, x->page), 0);
+        x->page_title = label_of(c, unity_find(c, x->page, "Options/OptionsTxt"));
+        if (getenv("CB_NATIVE_OPTIONS_TRACE")) dump_tree(c, unity_transform(c, x->page), 0);
         for (int i = (int)count_of(x->page); i < ROWS; i++) x->extra[i] = add_button(c, x->page, button_at(x->page, 0), "CB_Row");
         for (uint32_t i = 0; i < ROWS && i < count_of(x->page); i++) {
             x->rows[i] = button_at(x->page, i);
             place_row(c, x->rows[i]);
-            uint64_t vt = find(c, x->rows[i], "ButtonGraphics/ValueTxt");
-            x->values[i] = vt ? call(c, FN_GET_COMPONENT, 1, vt, g_tmp_type, 0) : 0;
+            uint64_t vt = unity_find(c, x->rows[i], "ButtonGraphics/ValueTxt");
+            x->values[i] = vt ? unity_call(c, FN_GET_COMPONENT, 1, vt, g_tmp_type, 0) : 0;
         }
         set_outlines(c, x->page, &looks);
         fill_page(c, x);
@@ -529,17 +430,17 @@ static void build(Cpu *c, Ctx *x) {
     // our plank on the game's options panel
     uint32_t n = count_of(x->opt_panel);
     x->plank = add_button(c, x->opt_panel, button_at(x->opt_panel, n - 1), "CB_PcOptions");
-    set_label(c, label_of(c, x->plank), PC_OPTIONS_LABEL);
+    unity_set_label(c, label_of(c, x->plank), PC_OPTIONS_LABEL);
     set_outlines(c, x->opt_panel, &looks);
     rt_log("options: PC OPTIONS plank %#llx, categories %#llx (%u planks), page %#llx (%u rows)", (unsigned long long)x->plank,
            (unsigned long long)x->cat_panel, x->cat_panel ? count_of(x->cat_panel) : 0, (unsigned long long)x->page,
            x->page ? count_of(x->page) : 0);
 }
 
-static int active(uint64_t panel) { return ok_ptr(panel) && LD8(panel + PANEL_ACTIVE); }
+static int active(uint64_t panel) { return unity_ok(panel) && LD8(panel + PANEL_ACTIVE); }
 
 static int selected(Cpu *c, uint64_t panel) {
-    uint64_t b = call(c, FN_NAV_CURRENT, 0, panel, 0, 0);
+    uint64_t b = unity_call(c, FN_NAV_CURRENT, 0, panel, 0, 0);
     for (uint32_t i = 0; i < count_of(panel); i++)
         if (button_at(panel, i) == b) return (int)i;
     return -1;
@@ -551,36 +452,24 @@ static int selected(Cpu *c, uint64_t panel) {
 #define LIST_VERSION 0x1C
 #define FN_ARRAY_NEW (dkcr_off()->fn_array_new)           // Array.CreateInstance(Type, int)
 #define FN_ARRAY_COPY (dkcr_off()->fn_array_copy)          // Array.Copy(Array, Array, int)
-// The incremental GC's write barrier, as the game's code inlines it (UIPanelsController.GetAndInitializeChildPanels,
-// main+0x1df70a0): while main+0x570e4f0 is set, a pointer stored at addr marks its 4 KiB card, bit (addr >> 12) & 63
-// of the word ((addr >> 18) & 0x7fff) of the table at main+0x55424e0.
-#define GC_BARRIER_ON (dkcr_off()->gc_barrier_on)
-#define GC_CARDS (dkcr_off()->gc_cards)
-static void store_ptr(uint64_t addr, uint64_t value) {
-    ST64(addr, value);
-    if (LD32(g_main + GC_BARRIER_ON))
-        __atomic_fetch_or((uint64_t *)(uintptr_t)(g_main + GC_CARDS + ((addr >> 18) & 0x7fff) * 8), 1ull << ((addr >> 12) & 63),
-                          __ATOMIC_SEQ_CST);
-}
-
 static int register_panel(Cpu *c, uint64_t panels, uint64_t panel) {
-    uint64_t list = ok_ptr(panels) ? LD64(panels + PANELS_LIST) : 0, items = ok_ptr(list) ? LD64(list + LIST_ITEMS) : 0;
-    if (!items || !ok_ptr(panel)) return 0;
+    uint64_t list = unity_ok(panels) ? LD64(panels + PANELS_LIST) : 0, items = unity_ok(list) ? LD64(list + LIST_ITEMS) : 0;
+    if (!items || !unity_ok(panel)) return 0;
     uint32_t n = LD32(list + LIST_SIZE), cap = LD32(items + ARRAY_LEN);
     for (uint32_t i = 0; i < n; i++)
         if (LD64(items + ARRAY_DATA + 8 * i) == panel) return 1;
     if (n >= cap) {   // a larger array of the same element type, as List<T> grows its own
-        uint64_t type = type_named(c, panel, "UIPanelBase");
-        uint64_t grown = type ? call(c, FN_ARRAY_NEW, 2, type, cap + 8, 0) : 0;
-        if (!ok_ptr(grown)) {
+        uint64_t type = unity_type_named(c, panel, "UIPanelBase");
+        uint64_t grown = type ? unity_call(c, FN_ARRAY_NEW, 2, type, cap + 8, 0) : 0;
+        if (!unity_ok(grown)) {
             rt_log("options: the panels list is full (%u) and could not grow", n);
             return 0;
         }
-        call(c, FN_ARRAY_COPY, 3, items, grown, n);
-        store_ptr(list + LIST_ITEMS, grown);
+        unity_call(c, FN_ARRAY_COPY, 3, items, grown, n);
+        unity_store(list + LIST_ITEMS, grown);
         items = grown;
     }
-    store_ptr(items + ARRAY_DATA + 8 * n, panel);
+    unity_store(items + ARRAY_DATA + 8 * n, panel);
     ST32(list + LIST_SIZE, n + 1);
     ST32(list + LIST_VERSION, LD32(list + LIST_VERSION) + 1);
     return 1;
@@ -598,11 +487,11 @@ static void step_row(Cpu *c, Ctx *x, int dir) {
 static void open_as(Cpu *c, Ctx *x, uint64_t handler, uint64_t field, uint64_t panel) {
     if (!register_panel(c, x->panels, panel)) return;
     uint64_t was = LD64(x->ctrl + field);
-    store_ptr(x->ctrl + field, panel);
+    unity_store(x->ctrl + field, panel);
     g_opening = 1;
     rt_call(c, g_main + handler, 2, x->ctrl, 0ull);
     g_opening = 0;
-    store_ptr(x->ctrl + field, was);
+    unity_store(x->ctrl + field, was);
 }
 
 static void open_categories(Cpu *c, Ctx *x) { open_as(c, x, OFF_OPT_ACT_RUMBLE, OPT_RUMBLE_PANEL, x->cat_panel); }
@@ -637,7 +526,7 @@ static int hook_plank(Cpu *c, void *arg) {
     regs_save(c, &saved);
     if (active(x->cat_panel) && (i = selected(c, x->cat_panel)) >= 0 && i < CATS) {
         open_category(c, x, i);
-    } else if (active(x->opt_panel) && call(c, FN_NAV_CURRENT, 0, x->opt_panel, 0, 0) == x->plank) {
+    } else if (active(x->opt_panel) && unity_call(c, FN_NAV_CURRENT, 0, x->opt_panel, 0, 0) == x->plank) {
         open_categories(c, x);
     } else {
         return regs_back(c, &saved);
@@ -685,8 +574,8 @@ static int hook_nav_activate(Cpu *c, void *arg) {
     g_in_init = 0;
     for (int i = 0; i < n; i++)
         if (show[i]) {
-            call(c, FN_BUTTON_RESET, 1, show[i], 0, 0);
-            call(c, FN_BUTTON_SHOW, 0, show[i], 0, 0);
+            unity_call(c, FN_BUTTON_RESET, 1, show[i], 0, 0);
+            unity_call(c, FN_BUTTON_SHOW, 0, show[i], 0, 0);
         }
     c->x[0] = 0;
     return 1;
@@ -711,13 +600,13 @@ static int hook_back(Cpu *c, void *arg) {
 // Our plank and pages for one controller (once), and the Vibration words.
 static void setup(Cpu *c, uint64_t ctrl) {
     uint64_t panel = LD64(ctrl + OPT_OPTIONS_PANEL);
-    if (!g_lt_type || !g_tmp_type || ctx_of(ctrl) || !ok_ptr(panel) || count_of(panel) < 2) return;
+    if (!g_lt_type || !g_tmp_type || ctx_of(ctrl) || !unity_ok(panel) || count_of(panel) < 2) return;
     Ctx *x = &g_ctx[g_nctx < 4 ? g_nctx++ : (g_nctx = 4, 3)];   // the newest replaces the oldest kept past four
     memset(x, 0, sizeof *x);
     x->ctrl = ctrl, x->panels = LD64(ctrl + OPT_PANELS), x->opt_panel = panel;
     // the game's "HD Rumble" plank and page title say Vibration: words only
-    set_label(c, label_of(c, button_at(panel, count_of(panel) - 1)), VIBRATION_LABEL);
-    set_label(c, label_of(c, find(c, LD64(ctrl + OPT_RUMBLE_PANEL), "Options/OptionsTxt")), VIBRATION_LABEL);
+    unity_set_label(c, label_of(c, button_at(panel, count_of(panel) - 1)), VIBRATION_LABEL);
+    unity_set_label(c, label_of(c, unity_find(c, LD64(ctrl + OPT_RUMBLE_PANEL), "Options/OptionsTxt")), VIBRATION_LABEL);
     build(c, x);
 }
 
@@ -730,17 +619,17 @@ static int hook_initialize(Cpu *c, void *arg) {
     rt_call(c, g_main + OFF_OPT_INITIALIZE, 2, ctrl, c->x[1]);
     g_in_init = 0;
     uint64_t lt = LD64(ctrl + OPT_RUMBLE_ACTIVE);
-    if (!g_lt_type) g_lt_type = type_named(c, lt, "LocalizationTarget");   // m_rumbleActive: a CommonLocalizationTarget
-    if (!g_tmp_type) g_tmp_type = type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "TMP_Text");
-    if (!g_graphic_type) g_graphic_type = type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "MaskableGraphic");
+    if (!g_lt_type) g_lt_type = unity_type_named(c, lt, "LocalizationTarget");   // m_rumbleActive: a CommonLocalizationTarget
+    if (!g_tmp_type) g_tmp_type = unity_type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "TMP_Text");
+    if (!g_graphic_type) g_graphic_type = unity_type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "MaskableGraphic");
     if (g_mode == 2) describe(c, ctrl);
     if (g_mode == 2 && g_lt_type && g_tmp_type) {
         rt_log("options: audio panel:");
-        dump_tree(c, call(c, FN_GET_TRANSFORM, 0, LD64(ctrl + OPT_AUDIO_PANEL), 0, 0), 0);
+        dump_tree(c, unity_call(c, FN_GET_TRANSFORM, 0, LD64(ctrl + OPT_AUDIO_PANEL), 0, 0), 0);
         rt_log("options: rumble panel:");
-        dump_tree(c, call(c, FN_GET_TRANSFORM, 0, LD64(ctrl + OPT_RUMBLE_PANEL), 0, 0), 0);
+        dump_tree(c, unity_call(c, FN_GET_TRANSFORM, 0, LD64(ctrl + OPT_RUMBLE_PANEL), 0, 0), 0);
         rt_log("options: options panel:");
-        dump_tree(c, call(c, FN_GET_TRANSFORM, 0, LD64(ctrl + OPT_OPTIONS_PANEL), 0, 0), 0);
+        dump_tree(c, unity_call(c, FN_GET_TRANSFORM, 0, LD64(ctrl + OPT_OPTIONS_PANEL), 0, 0), 0);
     }
     if (g_mode == 1) setup(c, ctrl);
     c->x[0] = 0;
@@ -753,15 +642,15 @@ static int hook_activate_options(Cpu *c, void *arg) {
     uint64_t ctrl = c->x[0];
     if (arg) {   // IslandHUDOptionsScreenUnityAdapter: its WorldMapUIController's (+0x68) OptionsController (+0x90)
         uint64_t map = LD64(c->x[0] + ADAPTER_WORLD_MAP);
-        ctrl = ok_ptr(map) ? LD64(map + WORLD_MAP_OPTIONS) : 0;
-        if (!ok_ptr(ctrl) || strcmp(class_name(ctrl), "OptionsUIController")) return 0;
+        ctrl = unity_ok(map) ? LD64(map + WORLD_MAP_OPTIONS) : 0;
+        if (!unity_ok(ctrl) || strcmp(unity_class_name(ctrl), "OptionsUIController")) return 0;
     }
     if (ctx_of(ctrl)) return 0;
     Regs saved;
     regs_save(c, &saved);
-    if (!g_lt_type) g_lt_type = type_named(c, LD64(ctrl + OPT_RUMBLE_ACTIVE), "LocalizationTarget");
-    if (!g_tmp_type) g_tmp_type = type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "TMP_Text");
-    if (!g_graphic_type) g_graphic_type = type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "MaskableGraphic");
+    if (!g_lt_type) g_lt_type = unity_type_named(c, LD64(ctrl + OPT_RUMBLE_ACTIVE), "LocalizationTarget");
+    if (!g_tmp_type) g_tmp_type = unity_type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "TMP_Text");
+    if (!g_graphic_type) g_graphic_type = unity_type_named(c, LD64(ctrl + OPT_MUSIC_TEXT), "MaskableGraphic");
     setup(c, ctrl);
     return regs_back(c, &saved);
 }
@@ -777,8 +666,8 @@ static int at_rest(Cpu *c, uint64_t panel) {
     double sum = 0;
     if (!active(panel)) { of = 0; return 0; }
     for (uint32_t i = 0; i < count_of(panel); i++) {
-        uint64_t t = tr(c, button_at(panel, i));
-        for (int up = 0; ok_ptr(t) && up < 4; up++, t = call(c, FN_GET_PARENT, 0, t, 0, 0)) {
+        uint64_t t = unity_transform(c, button_at(panel, i));
+        for (int up = 0; unity_ok(t) && up < 4; up++, t = unity_call(c, FN_GET_PARENT, 0, t, 0, 0)) {
             float at[3], scale[3];
             vec_out(c, FN_LOCAL_POS, t, at);
             vec_out(c, FN_LOCAL_SCALE, t, scale);
@@ -795,7 +684,7 @@ static int at_rest(Cpu *c, uint64_t panel) {
 #define IND_SOURCE 0xA0
 static void lend_source(Ctx *x) {
     uint64_t back = independent(x->opt_panel, UI_ACTION_CANCEL);
-    if (back && !LD64(x->panels + PANELS_SOURCE)) store_ptr(x->panels + PANELS_SOURCE, LD64(back + IND_SOURCE));
+    if (back && !LD64(x->panels + PANELS_SOURCE)) unity_store(x->panels + PANELS_SOURCE, LD64(back + IND_SOURCE));
 }
 
 // The title's controller opens the Options, our categories and each of their pages in turn.
@@ -808,13 +697,13 @@ static void tour(Cpu *c) {
     case T_OPTIONS:
         if (!active(x->opt_panel)) {
             // the title is up once its "Press L + R" shows
-            uint64_t top = tr(c, x->ctrl), up;
-            while (ok_ptr(up = call(c, FN_GET_PARENT, 0, top, 0, 0))) top = up;
-            uint64_t press = find(c, top, "InitMainMenu/Press/Text (TMP)");
-            if (press && call(c, FN_ACTIVE_SELF, 0, call(c, FN_GET_GAMEOBJECT, 0, press, 0, 0), 0, 0) & 1) {
-                call(c, OFF_OPT_ACT_OPTIONS, 0, x->ctrl, 0, 0);
-                uint64_t title = find(c, top, "InitMainMenu");   // the prompt goes when a player opens a menu
-                call(c, FN_SET_ACTIVE, 1, call(c, FN_GET_GAMEOBJECT, 0, title, 0, 0), 0, 0);
+            uint64_t top = unity_transform(c, x->ctrl), up;
+            while (unity_ok(up = unity_call(c, FN_GET_PARENT, 0, top, 0, 0))) top = up;
+            uint64_t press = unity_find(c, top, "InitMainMenu/Press/Text (TMP)");
+            if (press && unity_call(c, FN_ACTIVE_SELF, 0, unity_call(c, FN_GET_GAMEOBJECT, 0, press, 0, 0), 0, 0) & 1) {
+                unity_call(c, OFF_OPT_ACT_OPTIONS, 0, x->ctrl, 0, 0);
+                uint64_t title = unity_find(c, top, "InitMainMenu");   // the prompt goes when a player opens a menu
+                unity_call(c, FN_SET_ACTIVE, 1, unity_call(c, FN_GET_GAMEOBJECT, 0, title, 0, 0), 0, 0);
             }
         } else if (at_rest(c, x->opt_panel) && options_tour_shot("options"))
             lend_source(x), open_categories(c, x), step = T_CATEGORIES;
@@ -823,7 +712,7 @@ static void tour(Cpu *c) {
         if (at_rest(c, x->cat_panel) && options_tour_shot("categories")) open_category(c, x, cat = 0), step = T_PAGE;
         return;
     case T_PAGE:
-        if (at_rest(c, x->page) && options_tour_shot(names[cat])) call(c, OFF_NAV_DEACTIVATE_PANEL, 0, x->page, 0, 0), step = T_BACK;
+        if (at_rest(c, x->page) && options_tour_shot(names[cat])) unity_call(c, OFF_NAV_DEACTIVATE_PANEL, 0, x->page, 0, 0), step = T_BACK;
         return;
     case T_BACK:
         if (!at_rest(c, x->cat_panel)) return;
@@ -838,10 +727,10 @@ static void tour(Cpu *c) {
 static void refresh(Cpu *c, Ctx *x) {
     if (!active(x->page) || x->shown == options_page_version(x->cat)) return;
     int had[ROWS];
-    for (int i = 0; i < ROWS; i++) had[i] = call(c, FN_ACTIVE_SELF, 0, call(c, FN_GET_GAMEOBJECT, 0, x->rows[i], 0, 0), 0, 0) & 1;
+    for (int i = 0; i < ROWS; i++) had[i] = unity_call(c, FN_ACTIVE_SELF, 0, unity_call(c, FN_GET_GAMEOBJECT, 0, x->rows[i], 0, 0), 0, 0) & 1;
     fill_page(c, x);
     for (int i = 0; i < options_page_rows(x->cat); i++)
-        if (!had[i]) call(c, FN_BUTTON_RESET, 1, x->rows[i], 0, 0), call(c, FN_BUTTON_SHOW, 0, x->rows[i], 0, 0);
+        if (!had[i]) unity_call(c, FN_BUTTON_RESET, 1, x->rows[i], 0, 0), unity_call(c, FN_BUTTON_SHOW, 0, x->rows[i], 0, 0);
 }
 
 // The game reads its controllers on its main thread, where its methods may be called.
@@ -867,8 +756,8 @@ void dkcr_options_frame(uint64_t frame) {
     if (g_mode != 1 || !trace || frame % 30) return;
     for (int k = 0; k < g_nctx; k++) {
         Ctx *x = &g_ctx[k];
-        uint64_t st = LD64(x->panels + 0x30), arr = ok_ptr(st) ? LD64(st + 0x10) : 0;
-        uint32_t n = ok_ptr(st) ? LD32(st + 0x18) : 0;
+        uint64_t st = LD64(x->panels + 0x30), arr = unity_ok(st) ? LD64(st + 0x10) : 0;
+        uint32_t n = unity_ok(st) ? LD32(st + 0x18) : 0;
         char line[256];
         int m = snprintf(line, sizeof line, "stack %u:", n);
         for (uint32_t i = 0; i < n && i < 6 && m < (int)sizeof line; i++) {

@@ -19,3 +19,4 @@ The two games on the Switch, and upstream Country-Box 1.0.12.
 | S010 | Two players: Start on a second controller joins, or L + R where Returns HD asks for it; Returns HD 1.0.0's co-op repaired | partial | joining and the repair pass their tests; two players on one enemy in 1.0.0 not seen; plans 0004, 0008, issue 0015 | G002 |
 | S009 | Every option takes effect at once | verified | both games pictured after each change, hidden run on the Ally, 2026-12-30; plan 0006 | G002 |
 | S011 | A lost bonus room can be entered again; infinite lives | partial | both games, three lost visits in a row in one level each; not seen on Returns HD 1.0.0 or with two players, infinite lives not seen in play; plans 0010, 0012 | G002 |
+| S012 | Cranky and Funky as second Kongs in Returns HD | partial | Cranky can be chosen and played on 1.1.0 (one level seen); no Funky; plan 0009 | G002 |
