@@ -37,8 +37,8 @@ void prof_write(void);                          // idempotent; boot.c calls it b
 // Country-Box: the freeze watchdog. freeze_watch.c is the same on every platform; prof_start calls freeze_watch_start. The two
 // functions after it are the platform's part (prof_linux.c, prof_win.c), called on the watchdog thread.
 void freeze_watch_start(void);
-void freeze_watch_thread_init(int bt);          // once, before the first dump; bt: CB_WATCHDOG=2 (call chains, Linux only)
-void freeze_watch_threads(int bt);              // one "wd:" line for every other thread of the process
+void freeze_watch_thread_init(void);            // once, before the first dump
+void freeze_watch_threads(int bt);              // one "wd:" line for every other thread; bt: call chains too (Linux only)
 uint64_t perf_begin(void);                      // start time of a wait; pair with perf_end
 void perf_end(int kind, uint64_t t0);           // counts render-thread time only
 void perf_replay(uint64_t t0);                  // replay (NVN -> Vulkan recording) time on any thread, waits inside it included

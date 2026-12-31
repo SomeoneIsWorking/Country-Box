@@ -254,6 +254,7 @@ uint64_t gfx_vsync_time_ns(uint64_t tick) {
 
 // ---- focus
 int gfx_window_focused(void) { return __atomic_load_n(&g_focused, __ATOMIC_RELAXED); }
+int gfx_window_hidden(void) { return __atomic_load_n(&g_minimized, __ATOMIC_ACQUIRE); }
 unsigned gfx_window_focus_messages(void) { return (unsigned)__atomic_load_n(&g_focus_msgs, __ATOMIC_SEQ_CST); }
 void *gfx_window_handle(void) { return __atomic_load_n(&g_win, __ATOMIC_ACQUIRE); }
 unsigned gfx_window_dpi(void) { return (unsigned)__atomic_load_n(&g_dpi, __ATOMIC_RELAXED); }
@@ -1126,7 +1127,7 @@ static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w
     VkCtx *c = vk_ctx();
     pthread_mutex_lock(&g_pl);
     flip_locked();
-    int minimized = __atomic_load_n(&g_minimized, __ATOMIC_ACQUIRE);
+    int minimized = gfx_window_hidden();
     if (!g_sc || __atomic_load_n(&g_dirty, __ATOMIC_ACQUIRE)) {
         if (!minimized && !create_swapchain() && !g_sc) goto out;
     }

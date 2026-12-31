@@ -5,9 +5,9 @@
 // thread of the process, what the platform can say about it (freeze_watch_threads: prof_linux.c reads /proc, prof_win.c the
 // thread list of the process).
 // A GPU that has stopped has work it was given and has not finished (7 or 11 submissions in every freeze seen). With nothing
-// pending the game is just not presenting (a minimized or hidden window): one line, no dump; CB_WATCHDOG_IDLE=1 dumps anyway.
-// CB_WATCHDOG=2 asks the platform for call chains too (Linux only, see prof_linux.c). CB_WATCHDOG_EXIT=1 ends the process with
-// status 99 after the dump (a test loop).
+// pending and the window on screen the game itself stands still: the dump has every thread's call chain too (Linux only, see
+// prof_linux.c). A minimized or hidden window presents nothing and is no stall. CB_WATCHDOG=2 asks for call chains in every dump.
+// CB_WATCHDOG_EXIT=1 ends the process with status 99 after the dump (a test loop).
 // The start also logs the MP4_* and CB_* settings the process was started with ("env:" lines), so a test says in its log what ran.
 // Values that are paths (the launcher sets some to the user's home) are left out: logs are posted in issues.
 #include <stdint.h>
@@ -48,26 +48,21 @@ static void wd_main(void *arg) {
     int bt = m && !strcmp(m, "2");
     const char *x = getenv("CB_WATCHDOG_EXIT");
     int quit = x && !strcmp(x, "1");
-    freeze_watch_thread_init(bt);
+    freeze_watch_thread_init();
     uint64_t last = 0;
     int idle = 0, dumped = 0;
     for (;;) {
         plat_sleep_lax_ns(1000000000ull);
         uint64_t f = gfx_stats().frames;
-        if (f != last || f == 0) {
+        int pending = vk_sync_issued() != vk_sync_fence_done();
+        if (f != last || f == 0 || (!pending && gfx_window_hidden())) {
             last = f;
             idle = dumped = 0;
             continue;
         }
         if (++idle >= limit && !dumped) {
             dumped = 1;
-            const char *w = getenv("CB_WATCHDOG_IDLE");
-            if (vk_sync_issued() == vk_sync_fence_done() && !(w && !strcmp(w, "1"))) {
-                rt_log("wd: no present for %d s (frame %llu) and the GPU has nothing pending (window minimized or hidden?): no dump",
-                       idle, (unsigned long long)f);
-                continue;
-            }
-            wd_dump(f, idle, bt);
+            wd_dump(f, idle, bt || !pending);
             if (quit) _exit(99);
         }
     }

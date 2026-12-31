@@ -697,9 +697,9 @@ void perf_present(uint64_t frame) {
 // thread of the process its name, state, kernel wait channel and system call. A thread asleep in a futex shows the address and
 // the word: for the runtime's own locks (platform/linux.c: 0 free, 1 locked, 2 locked with waiters) and condition variables
 // (sequence, waiter count) the address is a variable of the exe, printed as module+offset (nm <exe> names it). Locks here keep no
-// owner, so CB_WATCHDOG=2 also signals every thread (SIGRTMIN+5) for a call chain (glibc backtrace); that is off by default
-// because the handler can itself block if the interrupted thread holds the unwinder's lock, and the /proc part is read-only.
-// Only /proc is read: no thread is stopped or changed.
+// owner, so with bt every thread is also signalled (SIGRTMIN+5) for a call chain (glibc backtrace). The handler can itself block if
+// the interrupted thread holds the unwinder's lock, so only a game that stands still by itself, or CB_WATCHDOG=2, gets that far; the
+// /proc part before it is read-only.
 #define WD_SIG (SIGRTMIN + 5)
 #define WD_MAXT 256
 #define WD_DEPTH 24
@@ -873,9 +873,7 @@ void freeze_watch_threads(int bt) {
     }
 }
 
-void freeze_watch_thread_init(int bt) {
-    if (bt) {   // the first backtrace() loads libgcc and may allocate: do it here, not in a handler
-        void *tmp[4];
-        backtrace(tmp, 4);
-    }
+void freeze_watch_thread_init(void) {
+    void *tmp[4];
+    backtrace(tmp, 4);   // the first one loads libgcc and may allocate: do it here, not in a handler
 }

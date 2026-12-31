@@ -1,7 +1,7 @@
 ---
 id: 0016
 title: Returns HD stood still while the island map loaded, once
-status: open
+status: investigating
 symptom: after confirming two players on the title, the picture stayed and nothing more was presented; the sound threads ran on
 state_items: [S012]
 tags: [returns, freeze]
@@ -19,4 +19,7 @@ earlier build does it too is not known.
 Seen a second time on 2026-12-31, again in a hidden run on the busy Ally, without the two variables: on the way to the title's menu, at frame
 507, right after memory given back by a scene. The build had Funky (plan 0009); of his code only the reading of his data had run.
 
-Next: every hidden run sets the two variables from now on; they write down where each thread is.
+The watchdog kept silent in this very case: with nothing pending on the GPU it took the window for hidden. Since 2026-12-31 it asks the window,
+and a game that stands still on screen for 10 s writes down every thread with its call chain, in a player's log too (after 1.0.12.8).
+
+Next: read such a dump, from a run held to three cores or from a player's log.

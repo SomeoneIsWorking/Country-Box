@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The log tells more about a freeze** — when a game stands still on screen for 10 seconds, the log now says where each of its threads waits.
+
 ## 1.0.12.8 — 2026-12-31 (SomeoneIsWorking's fork)
 
 - **Funky Kong in Returns HD** — with Tropical Freeze added to Country-Box too, player 2's character screen and the button on the island map

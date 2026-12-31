@@ -671,7 +671,7 @@ void perf_present(uint64_t frame) {
 // with SetThreadDescription) and its priority, and the CPU time it used while the watchdog waited WD_SPAN_MS: a thread that is
 // spinning or computing can be told from one that waits. Nothing is suspended or changed (the sampler above suspends threads; a
 // watchdog must not). The kernel's CPU times are counted in clock ticks (about 16 ms), so the figures are good to that much.
-// CB_WATCHDOG=2 (call chains) is not implemented here.
+// Call chains (bt) are not implemented here.
 #define WD_MAXT 256
 #define WD_SPAN_MS 200
 
@@ -686,8 +686,7 @@ typedef struct {
     int prio;
 } WdThread;
 
-void freeze_watch_thread_init(int bt) {
-    (void)bt;
+void freeze_watch_thread_init(void) {
     HMODULE k = GetModuleHandleW(L"kernel32.dll");
     wd_get_description = k ? (WdGetDescription)(void *)GetProcAddress(k, "GetThreadDescription") : NULL;
 }
