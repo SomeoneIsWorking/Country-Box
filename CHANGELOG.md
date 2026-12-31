@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.12.7 — 2026-12-31 (SomeoneIsWorking's fork)
 
 - **Cranky Kong in Returns HD** — player 2's character screen has him after Dixie, and the button on the island map switches to him too. He
   uses the model from his shop and moves like Dixie; instead of her hair spin he bounces on his cane when the jump button is held. Needs the
