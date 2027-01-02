@@ -8,6 +8,9 @@ created: 2027-01-02
 Asked for by the user on 2027-01-02 (Fedora), as the immediate next work: Funky being only a second Kong, player 2 or the partner Donkey
 Kong carries, makes little sense. He is to be playable as the first Kong, as in Tropical Freeze's Funky Mode.
 
+He is to be a real character (the user, the same day): his own animations, moves and voice, not a model laid over another Kong whose
+movements it follows. If any of that proves impossible, the user is told before something lesser is built.
+
 ## Where it stands
 
 - Plan 0009 put him in Returns HD as a body over Dixie: his joints follow hers, his second jump is her hair spin, and the game and the save
@@ -16,13 +19,15 @@ Kong carries, makes little sense. He is to be playable as the first Kong, as in 
 
 ## To find out first
 
-- Donkey Kong's joints and rest pose, and whether the following of a skeleton in `dkcr_dixie.c` can serve any Kong instead of Dixie alone.
+- Funky's own animations and voice in the player's Tropical Freeze: where they are, their format, and how to play them in Returns HD.
+- How the game can hold a Kong of his own type: it has `kCharacterType_Funky`, but loads no level with an unknown second Kong (plan 0009).
 - How player 1's Kong is set, and where a choice for player 1 fits on the character screen and the island map, with one player too.
-- Which of Donkey Kong's moves he keeps, and whether the second jump, the glide and the board on spikes can run on player 1.
+- His moves in Tropical Freeze (second jump, glide, board on spikes, and the rest), and how each runs on player 1.
 - What a second Kong does beside him.
 
 ## Progress
 
-- [ ] His body in Donkey Kong's place
-- [ ] His moves as player 1
+- [ ] His body with his own animations
+- [ ] His own moves as player 1
+- [ ] His own voice
 - [ ] Choosing him for player 1, his head and name
