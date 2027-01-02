@@ -27,6 +27,10 @@ movements it follows. The port controls the whole running game, so whatever Retu
 
 ## Progress
 
+What makes him possible comes first, the character after it.
+
+- [ ] Returns HD loads and runs a level with a Kong of Funky's own type
+- [ ] His animations and sounds are read from Tropical Freeze and play in Returns HD
 - [ ] His body with his own animations
 - [ ] His own moves as player 1
 - [ ] His own voice
