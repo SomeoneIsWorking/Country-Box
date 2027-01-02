@@ -9,7 +9,7 @@ Asked for by the user on 2027-01-02 (Fedora), as the immediate next work: Funky 
 Kong carries, makes little sense. He is to be playable as the first Kong, as in Tropical Freeze's Funky Mode.
 
 He is to be a real character (the user, the same day): his own animations, moves and voice, not a model laid over another Kong whose
-movements it follows. If any of that proves impossible, the user is told before something lesser is built.
+movements it follows. The port controls the whole running game, so whatever Returns HD lacks for him is built.
 
 ## Where it stands
 
